@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account — PepkorBank{% endblock %}
+
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+
+    <div class="auth-logo">Pepkor<span>Bank</span></div>
+    <p class="auth-subtitle">Create your free banking account</p>
+
+    <!-- Visible error/success banners — always show regardless of SweetAlert2 -->
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show py-2 small" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <!-- Non-field form errors -->
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger py-2 small">
+        {% for error in form.non_field_errors %}
+          <div>{{ error }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <div class="row g-3">
+
+        <!-- First name -->
+        <div class="col-6">
+          <label class="form-label" for="id_first_name">First name</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-person"></i></span>
+            {{ form.first_name }}
+          </div>
+          {% if form.first_name.errors %}
+            <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Last name -->
+        <div class="col-6">
+          <label class="form-label" for="id_last_name">Last name</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-person"></i></span>
+            {{ form.last_name }}
+          </div>
+          {% if form.last_name.errors %}
+            <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Email -->
+        <div class="col-12">
+          <label class="form-label" for="id_email">Email address</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+            {{ form.email }}
+          </div>
+          {% if form.email.errors %}
+            <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Phone -->
+        <div class="col-12">
+          <label class="form-label" for="id_phone_number">
+            Mobile number <span class="text-muted">(optional)</span>
+          </label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-phone"></i></span>
+            {{ form.phone_number }}
+          </div>
+          {% if form.phone_number.errors %}
+            <div class="text-danger small mt-1">{{ form.phone_number.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Password -->
+        <div class="col-12">
+          <label class="form-label" for="id_password1">Password</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            {{ form.password1 }}
+            <button class="btn btn-outline-secondary" type="button" id="togglePwd1"
+                    tabindex="-1" aria-label="Toggle password visibility">
+              <i class="bi bi-eye" id="eyeIcon1"></i>
+            </button>
+          </div>
+          {% if form.password1.errors %}
+            <div class="text-danger small mt-1">{{ form.password1.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Confirm password -->
+        <div class="col-12">
+          <label class="form-label" for="id_password2">Confirm password</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+            {{ form.password2 }}
+            <button class="btn btn-outline-secondary" type="button" id="togglePwd2"
+                    tabindex="-1" aria-label="Toggle password visibility">
+              <i class="bi bi-eye" id="eyeIcon2"></i>
+            </button>
+          </div>
+          {% if form.password2.errors %}
+            <div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Submit -->
+        <div class="col-12 mt-2">
+          <button type="submit" class="btn btn-pepkor w-100 py-2">
+            <i class="bi bi-person-plus me-1"></i> Create Account
+          </button>
+        </div>
+
+      </div>
+    </form>
+
+    <div class="auth-divider">already have an account?</div>
+
+    <a href="{% url 'users:login' %}" class="btn btn-outline-secondary w-100">
+      <i class="bi bi-box-arrow-in-right me-1"></i> Sign in
+    </a>
+
+  </div>
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+  function togglePassword(btnId, eyeId, inputId) {
+    const btn   = document.getElementById(btnId);
+    const eye   = document.getElementById(eyeId);
+    const input = document.getElementById(inputId);
+    if (!btn || !input) return;
+    btn.addEventListener("click", () => {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      eye.className = show ? "bi bi-eye-slash" : "bi bi-eye";
+    });
+  }
+  togglePassword("togglePwd1", "eyeIcon1", "id_password1");
+  togglePassword("togglePwd2", "eyeIcon2", "id_password2");
+</script>
+{% endblock %}

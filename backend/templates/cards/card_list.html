@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}My Cards — PepkorBank{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center mb-4">
+    <a href="{% url 'dashboard:home' %}" class="btn btn-sm btn-outline-secondary me-3">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+      <h5 class="fw-bold mb-0" style="color:var(--pepkor-primary);">
+        <i class="bi bi-credit-card-2-front me-2"></i>My Cards
+      </h5>
+      <small class="text-muted">Manage your debit and credit cards</small>
+    </div>
+  </div>
+
+  {% if cards %}
+  <div class="row g-4">
+    {% for card in cards %}
+    <div class="col-12 col-md-6 col-lg-4">
+      <div class="card border-0 shadow-sm h-100" style="border-radius:1rem; overflow:hidden;">
+
+        <!-- Card visual -->
+        <div class="p-4 text-white position-relative"
+             style="background: linear-gradient(135deg,
+               {% if card.status == 'BLOCKED' %}#6c757d, #495057
+               {% elif card.status == 'INACTIVE' %}#495057, #343a40
+               {% else %}var(--pepkor-dark), var(--pepkor-primary){% endif %});
+               min-height: 160px;">
+
+          <!-- Network logo -->
+          <div class="position-absolute top-0 end-0 p-3">
+            {% if card.card_network == 'VISA' %}
+              <span class="fw-bold fs-5 fst-italic">VISA</span>
+            {% else %}
+              <span class="fw-bold fs-6">MC</span>
+            {% endif %}
+          </div>
+
+          <!-- Status badge -->
+          <div class="mb-3">
+            <span class="badge
+              {% if card.status == 'ACTIVE' %}bg-success
+              {% elif card.status == 'BLOCKED' %}bg-danger
+              {% elif card.status == 'INACTIVE' %}bg-warning text-dark
+              {% else %}bg-secondary{% endif %}">
+              {{ card.get_status_display }}
+            </span>
+          </div>
+
+          <!-- Masked number -->
+          <div class="font-monospace fs-5 fw-bold mb-2">
+            {{ card.masked_pan }}
+          </div>
+
+          <!-- Type + expiry -->
+          <div class="d-flex justify-content-between align-items-end">
+            <small class="opacity-75">{{ card.get_card_type_display }}</small>
+            <small class="opacity-75">
+              {{ card.expiry_month|stringformat:"02d" }}/{{ card.expiry_year }}
+            </small>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="card-body p-3">
+          <a href="{% url 'cards:detail' card_pk=card.pk %}"
+             class="btn btn-pepkor btn-sm w-100">
+            <i class="bi bi-gear me-1"></i>Manage Card
+          </a>
+        </div>
+
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="text-center py-5">
+    <i class="bi bi-credit-card fs-1 text-muted opacity-50 d-block mb-3"></i>
+    <p class="text-muted mb-0">No cards found.</p>
+    <small class="text-muted">A debit card is automatically issued with your account.</small>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

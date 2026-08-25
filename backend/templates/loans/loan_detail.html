@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Loan #{{ loan.pk }} — PepkorBank{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 780px;">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center mb-4">
+    <a href="{% url 'loans:list' %}" class="btn btn-sm btn-outline-secondary me-3">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+      <h5 class="fw-bold mb-0" style="color:var(--pepkor-primary);">
+        {{ loan.get_loan_type_display }}
+        <span class="badge ms-2
+          {% if loan.status == 'ACTIVE' %}bg-primary
+          {% elif loan.status == 'APPROVED' %}bg-success
+          {% elif loan.status == 'APPLIED' %}bg-warning text-dark
+          {% elif loan.status == 'UNDER_REVIEW' %}bg-info text-dark
+          {% elif loan.status == 'REJECTED' %}bg-danger
+          {% elif loan.status == 'SETTLED' %}bg-secondary
+          {% else %}bg-dark{% endif %}"
+          style="font-size:0.7rem; vertical-align:middle;">
+          {{ loan.get_status_display }}
+        </span>
+      </h5>
+      <small class="text-muted">Reference #{{ loan.pk }} — Applied {{ loan.applied_at|date:"d M Y" }}</small>
+    </div>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm text-center p-3" style="border-radius:1rem;">
+        <small class="text-muted">Principal</small>
+        <p class="fw-bold mb-0 mt-1" style="color:var(--pepkor-primary);">
+          R {{ loan.principal_amount|floatformat:2 }}
+        </p>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm text-center p-3" style="border-radius:1rem;">
+        <small class="text-muted">Interest Rate</small>
+        <p class="fw-bold mb-0 mt-1" style="color:var(--pepkor-primary);">
+          {{ loan.interest_rate }}% p.a.
+        </p>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm text-center p-3" style="border-radius:1rem;">
+        <small class="text-muted">Monthly</small>
+        <p class="fw-bold mb-0 mt-1" style="color:var(--pepkor-primary);">
+          {% if loan.monthly_instalment %}R {{ loan.monthly_instalment|floatformat:2 }}{% else %}—{% endif %}
+        </p>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm text-center p-3" style="border-radius:1rem;">
+        <small class="text-muted">Term</small>
+        <p class="fw-bold mb-0 mt-1" style="color:var(--pepkor-primary);">
+          {{ loan.term_months }} months
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loan details -->
+  <div class="card border-0 shadow-sm mb-4" style="border-radius:1rem;">
+    <div class="card-body p-4">
+      <p class="fw-semibold mb-3" style="color:var(--pepkor-primary);">Loan Details</p>
+      <div class="row g-3 small">
+        {% if loan.total_repayable %}
+        <div class="col-6 col-md-4">
+          <span class="text-muted d-block">Total Repayable</span>
+          <span class="fw-semibold">R {{ loan.total_repayable|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        {% if loan.outstanding_balance %}
+        <div class="col-6 col-md-4">
+          <span class="text-muted d-block">Outstanding Balance</span>
+          <span class="fw-semibold">R {{ loan.outstanding_balance|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        {% if loan.account %}
+        <div class="col-6 col-md-4">
+          <span class="text-muted d-block">Disbursement Account</span>
+          <span class="fw-semibold font-monospace">
+            {{ loan.account.account_number|slice:":4" }} **** {{ loan.account.account_number|slice:"-4:" }}
+          </span>
+        </div>
+        {% endif %}
+        {% if loan.approved_at %}
+        <div class="col-6 col-md-4">
+          <span class="text-muted d-block">Approved</span>
+          <span class="fw-semibold">{{ loan.approved_at|date:"d M Y" }}</span>
+        </div>
+        {% endif %}
+        {% if loan.disbursed_at %}
+        <div class="col-6 col-md-4">
+          <span class="text-muted d-block">Disbursed</span>
+          <span class="fw-semibold">{{ loan.disbursed_at|date:"d M Y" }}</span>
+        </div>
+        {% endif %}
+        {% if loan.due_date %}
+        <div class="col-6 col-md-4">
+          <span class="text-muted d-block">Final Due Date</span>
+          <span class="fw-semibold">{{ loan.due_date|date:"d M Y" }}</span>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if loan.notes %}
+      <hr>
+      <p class="text-muted small mb-0">
+        <i class="bi bi-info-circle me-1"></i>{{ loan.notes }}
+      </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Repayment schedule -->
+  {% if repayments %}
+  <div class="card border-0 shadow-sm" style="border-radius:1rem;">
+    <div class="card-header bg-white border-0 pt-4 px-4 pb-2">
+      <p class="fw-semibold mb-0" style="color:var(--pepkor-primary);">Repayment Schedule</p>
+      <small class="text-muted">{{ repayments.count }} instalments</small>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">#</th>
+              <th>Due Date</th>
+              <th>Amount Due</th>
+              <th>Amount Paid</th>
+              <th class="pe-4">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rep in repayments %}
+            <tr>
+              <td class="ps-4 text-muted">{{ rep.instalment_number }}</td>
+              <td>{{ rep.due_date|date:"d M Y" }}</td>
+              <td class="fw-semibold">R {{ rep.amount_due|floatformat:2 }}</td>
+              <td>
+                {% if rep.amount_paid > 0 %}
+                  <span class="text-success">R {{ rep.amount_paid|floatformat:2 }}</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+              <td class="pe-4">
+                <span class="badge
+                  {% if rep.status == 'PAID' %}bg-success
+                  {% elif rep.status == 'OVERDUE' %}bg-danger
+                  {% elif rep.status == 'PARTIAL' %}bg-warning text-dark
+                  {% else %}bg-light text-dark border{% endif %}">
+                  {{ rep.get_status_display }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% elif loan.status == 'APPLIED' or loan.status == 'UNDER_REVIEW' %}
+  <div class="card border-0 shadow-sm text-center py-5" style="border-radius:1rem;">
+    <i class="bi bi-hourglass-split fs-2 text-muted opacity-50 d-block mb-2"></i>
+    <p class="text-muted mb-0">Repayment schedule will appear once your loan is approved.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

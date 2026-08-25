@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Deposit — PepkorBank{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width:520px;">
+  <div class="card border-0 shadow-sm" style="border-radius:1rem;">
+    <div class="card-body p-4">
+
+      <!-- Header -->
+      <div class="d-flex align-items-center mb-4">
+        <a href="{% url 'dashboard:home' %}" class="btn btn-sm btn-outline-secondary me-3">
+          <i class="bi bi-arrow-left"></i>
+        </a>
+        <div>
+          <h5 class="fw-bold mb-0" style="color:var(--pepkor-primary);">
+            <i class="bi bi-plus-circle me-2"></i>Deposit Funds
+          </h5>
+          <small class="text-muted">Add money to your account</small>
+        </div>
+      </div>
+
+      <!-- Account summary -->
+      <div class="rounded-3 p-3 mb-4 text-white"
+           style="background:linear-gradient(135deg,var(--pepkor-primary),var(--pepkor-secondary));">
+        <div class="small opacity-75">{{ account.get_account_type_display }} Account</div>
+        <div class="fw-bold">{{ account.account_number|slice:":4" }} **** {{ account.account_number|slice:"8:" }}</div>
+        <div class="mt-1">Current balance: <strong>R {{ account.balance|floatformat:2 }}</strong></div>
+      </div>
+
+      <!-- Form -->
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="mb-3">
+          <label class="form-label">{{ form.amount.label }}</label>
+          <div class="input-group">
+            <span class="input-group-text">R</span>
+            {{ form.amount }}
+          </div>
+          {% if form.amount.errors %}
+            <div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label">{{ form.description.label }}</label>
+          {{ form.description }}
+          {% if form.description.errors %}
+            <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-pepkor w-100">
+          <i class="bi bi-plus-circle me-2"></i>Deposit
+        </button>
+      </form>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

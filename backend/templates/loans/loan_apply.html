@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Apply for a Loan — PepkorBank{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 680px;">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center mb-4">
+    <a href="{% url 'loans:list' %}" class="btn btn-sm btn-outline-secondary me-3">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+      <h5 class="fw-bold mb-0" style="color:var(--pepkor-primary);">
+        <i class="bi bi-bank me-2"></i>Apply for a Loan
+      </h5>
+      <small class="text-muted">Fill in your details — we'll respond within 24 hours</small>
+    </div>
+  </div>
+
+  <!-- Interest rate guide -->
+  <div class="card border-0 shadow-sm mb-4" style="border-radius:1rem;">
+    <div class="card-body p-4">
+      <p class="fw-semibold mb-3" style="color:var(--pepkor-primary);">
+        <i class="bi bi-info-circle me-1"></i>Indicative Interest Rates
+      </p>
+      <div class="row g-2 small">
+        <div class="col-6 col-md-4">
+          <div class="p-2 rounded" style="background:var(--pepkor-light);">
+            <span class="fw-semibold d-block">Personal</span>
+            <span class="text-muted">14.50% p.a.</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-4">
+          <div class="p-2 rounded" style="background:var(--pepkor-light);">
+            <span class="fw-semibold d-block">Home</span>
+            <span class="text-muted">11.00% p.a.</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-4">
+          <div class="p-2 rounded" style="background:var(--pepkor-light);">
+            <span class="fw-semibold d-block">Vehicle</span>
+            <span class="text-muted">12.50% p.a.</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-4">
+          <div class="p-2 rounded" style="background:var(--pepkor-light);">
+            <span class="fw-semibold d-block">Business</span>
+            <span class="text-muted">13.00% p.a.</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-4">
+          <div class="p-2 rounded" style="background:var(--pepkor-light);">
+            <span class="fw-semibold d-block">Education</span>
+            <span class="text-muted">10.50% p.a.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application form -->
+  <div class="card border-0 shadow-sm" style="border-radius:1rem;">
+    <div class="card-body p-4">
+
+      <form method="post" id="loanForm">
+        {% csrf_token %}
+
+        <!-- Loan type -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Loan Type</label>
+          {{ form.loan_type }}
+          {% if form.loan_type.errors %}
+          <div class="text-danger small mt-1">{{ form.loan_type.errors }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Amount -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">{{ form.principal_amount.label }}</label>
+          {{ form.principal_amount }}
+          <small class="text-muted">Minimum R 1,000 — Maximum R 5,000,000</small>
+          {% if form.principal_amount.errors %}
+          <div class="text-danger small mt-1">{{ form.principal_amount.errors }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Term -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">{{ form.term_months.label }}</label>
+          {{ form.term_months }}
+          <small class="text-muted">Between 6 and 360 months (30 years)</small>
+          {% if form.term_months.errors %}
+          <div class="text-danger small mt-1">{{ form.term_months.errors }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Account -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">{{ form.account.label }}</label>
+          {{ form.account }}
+          {% if form.account.errors %}
+          <div class="text-danger small mt-1">{{ form.account.errors }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Live estimate (JS-calculated) -->
+        <div id="loanEstimate" class="alert mb-4" style="display:none; background:var(--pepkor-light); border:none; border-radius:0.75rem;">
+          <p class="fw-semibold mb-2" style="color:var(--pepkor-primary);">
+            <i class="bi bi-calculator me-1"></i>Estimated Repayment
+          </p>
+          <div class="row g-2 small">
+            <div class="col-4">
+              <span class="text-muted d-block">Monthly</span>
+              <span class="fw-bold fs-6" id="estInstalment">—</span>
+            </div>
+            <div class="col-4">
+              <span class="text-muted d-block">Total Repayable</span>
+              <span class="fw-semibold" id="estTotal">—</span>
+            </div>
+            <div class="col-4">
+              <span class="text-muted d-block">Total Interest</span>
+              <span class="fw-semibold text-danger" id="estInterest">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Non-field errors -->
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger small py-2">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-pepkor">
+            <i class="bi bi-send me-1"></i>Submit Application
+          </button>
+          <a href="{% url 'loans:list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Loan type → annual interest rate mapping
+const RATES = {
+  PERSONAL:  14.50,
+  HOME:      11.00,
+  VEHICLE:   12.50,
+  BUSINESS:  13.00,
+  EDUCATION: 10.50,
+};
+
+function fmt(n) {
+  return "R " + n.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function calcInstalment(P, annualRate, n) {
+  if (annualRate === 0) return P / n;
+  const r = annualRate / 100 / 12;
+  const factor = Math.pow(1 + r, n);
+  return P * (r * factor) / (factor - 1);
+}
+
+function updateEstimate() {
+  const loanType = document.querySelector('[name="loan_type"]').value;
+  const amount   = parseFloat(document.querySelector('[name="principal_amount"]').value);
+  const term     = parseInt(document.querySelector('[name="term_months"]').value);
+  const box      = document.getElementById("loanEstimate");
+
+  if (!loanType || isNaN(amount) || isNaN(term) || amount <= 0 || term <= 0) {
+    box.style.display = "none";
+    return;
+  }
+
+  const rate       = RATES[loanType] || 14.50;
+  const instalment = calcInstalment(amount, rate, term);
+  const total      = instalment * term;
+  const interest   = total - amount;
+
+  document.getElementById("estInstalment").textContent = fmt(instalment);
+  document.getElementById("estTotal").textContent      = fmt(total);
+  document.getElementById("estInterest").textContent   = fmt(interest);
+  box.style.display = "block";
+}
+
+document.querySelectorAll('[name="loan_type"], [name="principal_amount"], [name="term_months"]')
+  .forEach(el => el.addEventListener("input", updateEstimate));
+</script>
+{% endblock %}

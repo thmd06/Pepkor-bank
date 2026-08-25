@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Notifications — PepkorBank{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 720px;">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div class="d-flex align-items-center">
+      <a href="{% url 'dashboard:home' %}" class="btn btn-sm btn-outline-secondary me-3">
+        <i class="bi bi-arrow-left"></i>
+      </a>
+      <div>
+        <h5 class="fw-bold mb-0" style="color:var(--pepkor-primary);">
+          <i class="bi bi-bell me-2"></i>Notifications
+        </h5>
+        <small class="text-muted">
+          {% if unread_count %}{{ unread_count }} unread{% else %}All caught up{% endif %}
+        </small>
+      </div>
+    </div>
+
+    {% if unread_count %}
+    <form method="post" action="{% url 'notifications:mark_all_read' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-check2-all me-1"></i>Mark all as read
+      </button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if notifications %}
+  <div class="d-flex flex-column gap-2">
+    {% for notification in notifications %}
+    <div class="card border-0 shadow-sm {% if not notification.is_read %}border-start border-4 border-primary{% endif %}"
+         style="border-radius: 0.75rem;">
+      <div class="card-body px-4 py-3">
+        <div class="d-flex align-items-start justify-content-between gap-3">
+
+          <!-- Icon -->
+          <div class="flex-shrink-0 mt-1">
+            <span class="rounded-circle d-flex align-items-center justify-content-center"
+                  style="width:36px; height:36px; background:var(--pepkor-light);">
+              <i class="bi
+                {% if notification.notification_type == 'TRANSACTION' %}bi-arrow-left-right text-primary
+                {% elif notification.notification_type == 'LOAN' %}bi-bank text-success
+                {% elif notification.notification_type == 'CARD' %}bi-credit-card text-danger
+                {% elif notification.notification_type == 'SECURITY' %}bi-shield-exclamation text-warning
+                {% elif notification.notification_type == 'LOGIN' %}bi-box-arrow-in-right text-info
+                {% else %}bi-bell text-secondary{% endif %}
+              "></i>
+            </span>
+          </div>
+
+          <!-- Content -->
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between align-items-start">
+              <p class="fw-semibold mb-0 small {% if not notification.is_read %}text-dark{% else %}text-muted{% endif %}">
+                {{ notification.title }}
+              </p>
+              {% if not notification.is_read %}
+                <span class="badge bg-primary rounded-pill ms-2" style="font-size:0.6rem;">New</span>
+              {% endif %}
+            </div>
+            <p class="text-muted small mb-1 mt-1">{{ notification.message }}</p>
+            <small class="text-muted" style="font-size:0.75rem;">
+              <i class="bi bi-clock me-1"></i>{{ notification.created_at|date:"d M Y, H:i" }}
+              &nbsp;·&nbsp;
+              <span class="badge bg-light text-dark border" style="font-size:0.65rem;">
+                {{ notification.get_notification_type_display }}
+              </span>
+            </small>
+          </div>
+
+          <!-- Mark read button -->
+          {% if not notification.is_read %}
+          <form method="post"
+                action="{% url 'notifications:mark_read' notification_pk=notification.pk %}"
+                class="flex-shrink-0">
+            {% csrf_token %}
+            <button type="submit"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Mark as read"
+                    style="padding: 0.2rem 0.5rem;">
+              <i class="bi bi-check2"></i>
+            </button>
+          </form>
+          {% endif %}
+
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="text-center py-5">
+    <i class="bi bi-bell-slash fs-1 text-muted opacity-50 d-block mb-3"></i>
+    <p class="text-muted mb-0">No notifications yet.</p>
+    <small class="text-muted">Transaction alerts, loan updates, and more will appear here.</small>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

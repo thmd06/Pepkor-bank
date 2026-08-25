@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}My Loans — PepkorBank{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div class="d-flex align-items-center">
+      <a href="{% url 'dashboard:home' %}" class="btn btn-sm btn-outline-secondary me-3">
+        <i class="bi bi-arrow-left"></i>
+      </a>
+      <div>
+        <h5 class="fw-bold mb-0" style="color:var(--pepkor-primary);">
+          <i class="bi bi-bank me-2"></i>My Loans
+        </h5>
+        <small class="text-muted">Your loan applications and active loans</small>
+      </div>
+    </div>
+    <a href="{% url 'loans:apply' %}" class="btn btn-pepkor btn-sm px-4">
+      <i class="bi bi-plus-circle me-1"></i>Apply for a Loan
+    </a>
+  </div>
+
+  {% if loans %}
+  <div class="row g-3">
+    {% for loan in loans %}
+    <div class="col-12">
+      <div class="card border-0 shadow-sm" style="border-radius:1rem;">
+        <div class="card-body p-4">
+          <div class="row align-items-center">
+
+            <!-- Left: type + ref -->
+            <div class="col-12 col-md-3 mb-3 mb-md-0">
+              <p class="fw-bold mb-0" style="color:var(--pepkor-primary);">
+                {{ loan.get_loan_type_display }}
+              </p>
+              <small class="text-muted font-monospace">Ref #{{ loan.pk }}</small>
+            </div>
+
+            <!-- Centre: amounts -->
+            <div class="col-6 col-md-3 mb-3 mb-md-0">
+              <small class="text-muted d-block">Principal</small>
+              <span class="fw-semibold">R {{ loan.principal_amount|floatformat:2 }}</span>
+            </div>
+            <div class="col-6 col-md-2 mb-3 mb-md-0">
+              <small class="text-muted d-block">Term</small>
+              <span class="fw-semibold">{{ loan.term_months }} months</span>
+            </div>
+            <div class="col-6 col-md-2 mb-3 mb-md-0">
+              <small class="text-muted d-block">Monthly</small>
+              <span class="fw-semibold">
+                {% if loan.monthly_instalment %}R {{ loan.monthly_instalment|floatformat:2 }}{% else %}—{% endif %}
+              </span>
+            </div>
+
+            <!-- Right: status + action -->
+            <div class="col-6 col-md-2 text-md-end">
+              <span class="badge mb-2 d-inline-block
+                {% if loan.status == 'ACTIVE' %}bg-primary
+                {% elif loan.status == 'APPROVED' %}bg-success
+                {% elif loan.status == 'APPLIED' %}bg-warning text-dark
+                {% elif loan.status == 'UNDER_REVIEW' %}bg-info text-dark
+                {% elif loan.status == 'REJECTED' %}bg-danger
+                {% elif loan.status == 'SETTLED' %}bg-secondary
+                {% else %}bg-dark{% endif %}">
+                {{ loan.get_status_display }}
+              </span>
+              <div>
+                <a href="{% url 'loans:detail' loan_pk=loan.pk %}"
+                   class="btn btn-sm btn-outline-primary">View</a>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="text-center py-5">
+    <i class="bi bi-bank fs-1 text-muted opacity-50 d-block mb-3"></i>
+    <p class="text-muted mb-2">No loan applications yet.</p>
+    <a href="{% url 'loans:apply' %}" class="btn btn-pepkor px-4">
+      <i class="bi bi-plus-circle me-1"></i>Apply for a Loan
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

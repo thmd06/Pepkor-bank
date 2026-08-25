@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — PepkorBank{% endblock %}
+
+{% block navbar %}
+<nav class="navbar navbar-dark navbar-pepkor py-2">
+  <div class="container-fluid px-4">
+
+    <!-- Brand -->
+    <a class="navbar-brand" href="{% url 'dashboard:home' %}">Pepkor<span>Bank</span></a>
+
+    <!-- Right side -->
+    <div class="d-flex align-items-center gap-3">
+
+      <!-- Notification bell -->
+      <a href="#" class="position-relative text-white text-decoration-none" title="Notifications">
+        <i class="bi bi-bell fs-5"></i>
+        {% if unread_notifications %}
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                style="font-size:0.6rem;">
+            {{ unread_notifications }}
+          </span>
+        {% endif %}
+      </a>
+
+      <!-- User greeting -->
+      <span class="text-white-50 small d-none d-md-inline">
+        {{ request.user.get_full_name }}
+      </span>
+
+      <!-- Logout -->
+      <form method="post" action="{% url 'users:logout' %}" class="m-0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-light">
+          <i class="bi bi-box-arrow-right me-1"></i>Sign out
+        </button>
+      </form>
+
+    </div>
+  </div>
+</nav>
+{% endblock navbar %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+
+  <!-- ── Welcome bar ──────────────────────────────────────────────────── -->
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+      <h4 class="mb-0 fw-bold" style="color:var(--pepkor-primary)">
+        Good day, {{ request.user.first_name }} 👋
+      </h4>
+      <small class="text-muted">Here's your financial overview</small>
+    </div>
+    <span class="badge bg-success px-3 py-2">
+      <i class="bi bi-shield-check me-1"></i>Secure Session
+    </span>
+  </div>
+
+  <!-- ── Account cards ────────────────────────────────────────────────── -->
+  <div class="row g-3 mb-4">
+    {% for account in accounts %}
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="card border-0 shadow-sm h-100"
+           style="background: linear-gradient(135deg, var(--pepkor-primary), var(--pepkor-secondary));
+                  border-radius: 1rem;">
+        <div class="card-body text-white p-4">
+
+          <!-- Account type + status -->
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+              <div class="small opacity-75 text-uppercase letter-spacing-1">
+                {{ account.get_account_type_display }} Account
+              </div>
+              <div class="small opacity-75">{{ account.currency }}</div>
+            </div>
+            <span class="badge {% if account.status == 'ACTIVE' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+              {{ account.get_status_display }}
+            </span>
+          </div>
+
+          <!-- Balance -->
+          <div class="mb-3">
+            <div class="small opacity-75 mb-1">Available Balance</div>
+            <div class="display-6 fw-bold">
+              R {{ account.balance|floatformat:2 }}
+            </div>
+          </div>
+
+          <!-- Account number — masked -->
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="font-monospace small opacity-75">
+              {{ account.account_number|slice:":4" }} ****
+              {{ account.account_number|slice:"8:" }}
+            </div>
+            <i class="bi bi-credit-card fs-4 opacity-50"></i>
+          </div>
+
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+      <div class="alert alert-warning">
+        No active accounts found.
+        <a href="#">Contact support</a> to open an account.
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- ── Quick actions ────────────────────────────────────────────────── -->
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <h6 class="text-muted text-uppercase fw-bold mb-3" style="font-size:0.75rem;letter-spacing:1px;">
+        Quick Actions
+      </h6>
+    </div>
+
+    {% for action in quick_actions %}
+    <div class="col-6 col-md-4 col-lg-2">
+      {% if action.url != "#" %}
+      <a href="{{ action.url }}"
+         class="btn w-100 py-3 border-0 shadow-sm d-block text-decoration-none"
+         style="background:#fff; border-radius:0.75rem;">
+        <i class="bi bi-{{ action.icon }} fs-4 d-block mb-1"
+           style="color:var(--{{ action.color }}, #0066cc)"></i>
+        <span class="small fw-semibold text-dark">{{ action.label }}</span>
+      </a>
+      {% else %}
+      <button class="btn w-100 py-3 border-0 shadow-sm"
+              style="background:#fff; border-radius:0.75rem;"
+              disabled title="Coming soon">
+        <i class="bi bi-{{ action.icon }} fs-4 d-block mb-1"
+           style="color:var(--{{ action.color }}, #0066cc)"></i>
+        <span class="small fw-semibold text-dark">{{ action.label }}</span>
+      </button>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+  </div>
+
+  <!-- ── Recent transactions ──────────────────────────────────────────── -->
+  <div class="card border-0 shadow-sm" style="border-radius:1rem;">
+    <div class="card-header bg-white border-0 pt-4 pb-2 px-4 d-flex justify-content-between align-items-center">
+      <h6 class="fw-bold mb-0" style="color:var(--pepkor-primary)">
+        <i class="bi bi-clock-history me-2"></i>Recent Transactions
+      </h6>
+      <a href="{% url 'transactions:history' %}" class="small text-decoration-none" style="color:var(--pepkor-secondary)">
+        View all
+      </a>
+    </div>
+    <div class="card-body px-4 pb-4 pt-2">
+
+      {% if recent_transactions %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr class="text-muted small text-uppercase">
+              <th class="fw-normal border-0 pb-2">Type</th>
+              <th class="fw-normal border-0 pb-2">Description</th>
+              <th class="fw-normal border-0 pb-2 text-end">Amount</th>
+              <th class="fw-normal border-0 pb-2 text-end">Balance after</th>
+              <th class="fw-normal border-0 pb-2">Status</th>
+              <th class="fw-normal border-0 pb-2">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tx in recent_transactions %}
+            <tr>
+              <td>
+                <span class="badge rounded-pill
+                  {% if tx.transaction_type == 'DEPOSIT' %}bg-success
+                  {% elif tx.transaction_type == 'WITHDRAWAL' %}bg-danger
+                  {% elif tx.transaction_type == 'TRANSFER' %}bg-primary
+                  {% elif tx.transaction_type == 'PAYMENT' %}bg-warning text-dark
+                  {% else %}bg-secondary{% endif %}">
+                  {{ tx.get_transaction_type_display }}
+                </span>
+              </td>
+              <td class="small text-muted">
+                {{ tx.description|default:"—"|truncatechars:40 }}
+              </td>
+              <td class="text-end fw-semibold
+                {% if tx.transaction_type == 'DEPOSIT' %}text-success
+                {% else %}text-danger{% endif %}">
+                {% if tx.transaction_type == 'DEPOSIT' %}+{% else %}-{% endif %}
+                R {{ tx.amount|floatformat:2 }}
+              </td>
+              <td class="text-end small text-muted">
+                R {{ tx.balance_after|floatformat:2 }}
+              </td>
+              <td>
+                <span class="badge
+                  {% if tx.status == 'COMPLETED' %}bg-success
+                  {% elif tx.status == 'PENDING' %}bg-warning text-dark
+                  {% elif tx.status == 'FAILED' %}bg-danger
+                  {% else %}bg-secondary{% endif %}">
+                  {{ tx.get_status_display }}
+                </span>
+              </td>
+              <td class="small text-muted">
+                {{ tx.created_at|date:"d M Y, H:i" }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% else %}
+      <!-- Empty state -->
+      <div class="text-center py-5">
+        <i class="bi bi-inbox fs-1 text-muted opacity-50 d-block mb-3"></i>
+        <p class="text-muted mb-0">No transactions yet.</p>
+        <small class="text-muted">Your transaction history will appear here.</small>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+</div>
+{% endblock content %}
