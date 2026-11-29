@@ -92,14 +92,18 @@ def create_user(
     # this automatically — it's always the caller's responsibility, and
     # nothing was calling it before this change.
     try:
-        validate_password(password)
+        candidate = User(
+            username=_unique_username(email), email=email,
+            first_name=first_name.strip(), last_name=last_name.strip(),
+        )
+        validate_password(password, user=candidate)
     except DjangoValidationError as exc:
         raise UserCreationError(" ".join(exc.messages)) from exc
 
     # Step 1 — create the user
     try:
         user = User.objects.create_user(
-            username=_unique_username(email),
+            username=candidate.username,
             email=email,
             password=password,
             first_name=first_name.strip(),

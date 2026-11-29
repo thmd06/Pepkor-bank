@@ -8,11 +8,13 @@ Each view is intentionally thin:
   - View decides redirect or re-render
 """
 import logging
+from ipaddress import ip_address
 
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .forms import LoginForm, RegistrationForm
 from .services import (
@@ -27,21 +29,25 @@ logger = logging.getLogger(__name__)
 
 
 def _client_ip(request) -> str:
-    """
-    Best-effort client IP extraction for the login-history audit trail.
-    Checks X-Forwarded-For first since this will sit behind Nginx per
-    Phase 9, falling back to REMOTE_ADDR for local/dev requests.
+    """Use the direct peer address until a trusted proxy is configured."""
+    try:
+        return str(ip_address(request.META.get("REMOTE_ADDR", "")))
+    except ValueError:
+        return ""
 
-    NOTE: until a reverse proxy is actually in front of this app and
-    configured to set/strip this header, X-Forwarded-For is client-supplied
-    and spoofable — treat ip_address as informational only. It is not used
-    in the lockout decision (that's keyed on email), only recorded for
-    the audit trail.
-    """
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR", "")
+
+def _login_destination(request):
+    """Accept only safe same-host destinations, otherwise use the dashboard."""
+    target = request.POST.get("next") or request.GET.get("next")
+    if target and url_has_allowed_host_and_scheme(
+        url=target,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        # Restrict relative destinations to rooted paths, avoiding URL-name lookup.
+        if target.startswith("/") or target.startswith(("http://", "https://")):
+            return target
+    return "dashboard:home"
 
 
 def register_view(request):
@@ -118,18 +124,7 @@ def login_view(request):
                     )
                     login(request, user)
                     messages.success(request, f"Welcome back, {user.first_name}!")
-                    # NOTE (pre-existing, not introduced by this change):
-                    # next_url below is not validated as same-site before
-                    # being passed to redirect() — flagged in the codebase
-                    # audit as an open-redirect gap. Left as-is here since
-                    # it's outside this feature's scope (rate limiting /
-                    # lockout); tracked as the next Phase 1 item.
-                    next_url = (
-                        request.POST.get("next")
-                        or request.GET.get("next")
-                        or "dashboard:home"
-                    )
-                    return redirect(next_url)
+                    return redirect(_login_destination(request))
                 else:
                     record_login_attempt(
                         email=email, was_successful=False,

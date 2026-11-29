@@ -30,6 +30,7 @@ class RegistrationForm(forms.Form):
         error_messages={"required": "Please enter your last name."},
     )
     email = forms.EmailField(
+        max_length=User._meta.get_field("email").max_length,
         widget=forms.EmailInput(attrs={
             "class": "form-control",
             "placeholder": "Email address",
@@ -47,6 +48,7 @@ class RegistrationForm(forms.Form):
         }),
     )
     password1 = forms.CharField(
+        strip=False,
         label="Password",
         widget=forms.PasswordInput(attrs={
             "class": "form-control",
@@ -56,6 +58,7 @@ class RegistrationForm(forms.Form):
         error_messages={"required": "Please create a password."},
     )
     password2 = forms.CharField(
+        strip=False,
         label="Confirm password",
         widget=forms.PasswordInput(attrs={
             "class": "form-control",
@@ -79,6 +82,7 @@ class RegistrationForm(forms.Form):
 
 class LoginForm(forms.Form):
     email = forms.EmailField(
+        max_length=User._meta.get_field("email").max_length,
         widget=forms.EmailInput(attrs={
             "class": "form-control",
             "placeholder": "Email address",
@@ -88,6 +92,7 @@ class LoginForm(forms.Form):
         error_messages={"required": "Please enter your email address."},
     )
     password = forms.CharField(
+        strip=False,
         widget=forms.PasswordInput(attrs={
             "class": "form-control",
             "placeholder": "Password",

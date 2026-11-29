@@ -220,3 +220,58 @@ class LoginViewLockoutIntegrationTests(TestCase):
         # Other user should be able to log in normally — 302 redirect to
         # dashboard, not the lockout error re-rendered on the login page.
         self.assertEqual(response.status_code, 302)
+
+
+class SecurityHardeningTests(TestCase):
+    def setUp(self):
+        self.password = "  C0rrectHorseBattery!  "
+        self.user = create_user(email="secure@example.com", password=self.password,
+                                first_name="Secure", last_name="Customer")
+
+    def test_external_redirect_rejected(self):
+        for target in ("https://example.org/", "//example.org/", "/\\example.org/"):
+            self.client.logout()
+            response = self.client.post(reverse("users:login"), {
+                "email": self.user.email, "password": self.password, "next": target})
+            self.assertRedirects(response, reverse("dashboard:home"), fetch_redirect_response=False)
+
+    def test_local_redirect_and_password_whitespace(self):
+        response = self.client.post(reverse("users:login"), {
+            "email": self.user.email, "password": self.password, "next": "/dashboard/?tab=accounts"})
+        self.assertRedirects(response, "/dashboard/?tab=accounts", fetch_redirect_response=False)
+        self.assertIn("_auth_user_id", self.client.session)
+
+    def test_forwarded_ip_ignored(self):
+        self.client.post(reverse("users:login"), {
+            "email": self.user.email, "password": "wrong-password"},
+            REMOTE_ADDR="192.0.2.10", HTTP_X_FORWARDED_FOR="invalid")
+        self.assertEqual(LoginAttempt.objects.get(email=self.user.email).ip_address, "192.0.2.10")
+
+    def test_invalid_peer_ip_is_not_stored(self):
+        self.client.post(reverse("users:login"), {
+            "email": self.user.email, "password": "wrong-password"}, REMOTE_ADDR="invalid")
+        self.assertIsNone(LoginAttempt.objects.get(email=self.user.email).ip_address)
+
+    def test_password_similarity_validation(self):
+        with self.settings(AUTH_PASSWORD_VALIDATORS=[{
+            "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"}]):
+            with self.assertRaises(UserCreationError):
+                create_user(email="similar@example.com", password="VeryDistinctCustomerName",
+                            first_name="VeryDistinctCustomerName", last_name="Test")
+
+    def test_audit_admin_disallows_deletion(self):
+        from django.contrib.admin import AdminSite
+        from django.test import RequestFactory
+        from .admin import LoginAttemptAdmin
+        request = RequestFactory().get("/admin/")
+        request.user = self.user
+        self.user.is_superuser = True
+        self.user.is_staff = True
+        self.assertFalse(LoginAttemptAdmin(LoginAttempt, AdminSite()).has_delete_permission(request))
+
+    def test_registration_preserves_password_whitespace(self):
+        from .forms import RegistrationForm
+        form = RegistrationForm({"first_name": "Test", "last_name": "Person",
+            "email": "new@example.com", "password1": self.password, "password2": self.password})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["password1"], self.password)
