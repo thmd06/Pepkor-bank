@@ -1,0 +1,6 @@
+PepkorBank Simulation
+
+{{ title }}
+Your security code is {{ code }}. It expires in {{ seconds }} seconds and can be used once.
+
+Keep this code private. If you did not request it, you can safely ignore this message.

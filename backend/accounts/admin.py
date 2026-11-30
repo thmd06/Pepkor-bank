@@ -12,7 +12,14 @@ class BankAccountAdmin(admin.ModelAdmin):
     list_filter   = ("account_type", "status", "currency")
     search_fields = ("account_number", "user__email", "user__first_name", "user__last_name")
     ordering      = ("-opened_at",)
-    readonly_fields = ("opened_at", "updated_at")
+    readonly_fields = ("user", "account_number", "account_type", "status", "balance", "currency",
+                       "opened_at", "closed_at", "updated_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
     fieldsets = (
         ("Account Info", {

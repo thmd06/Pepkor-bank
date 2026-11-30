@@ -1,0 +1,31 @@
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-6">
+    <section class="card border-0 shadow-sm h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 mb-0">Upcoming payments</h2><a href="{% url 'banking:payments' %}">All payments</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for payment in upcoming %}
+          <a class="list-group-item list-group-item-action px-0" href="{% url 'banking:payment' payment.pk %}">
+            <div class="d-flex justify-content-between gap-2"><strong>{{ payment.beneficiary.name }}</strong><span>R {{ payment.amount|floatformat:2 }}</span></div>
+            <small class="text-muted">{{ payment.next_run_at|date:"d M Y H:i" }} · {{ payment.get_frequency_display }}</small>
+          </a>
+        {% empty %}<p class="text-muted mb-0">No upcoming payments.</p>{% endfor %}
+      </div>
+    </div></section>
+  </div>
+  <div class="col-12 col-lg-6">
+    <section class="card border-0 shadow-sm h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 mb-0">Savings goals</h2><a href="{% url 'accounts:goals' %}">All goals</a>
+      </div>
+      {% for goal in dashboard_goals %}
+        <div class="mb-2">
+          <a href="{% url 'accounts:goal' goal.pk %}">{{ goal.name }}</a>
+          <div class="small text-muted">R {{ goal.progress_balance|floatformat:2 }} of R {{ goal.target|floatformat:2 }}</div>
+          <progress class="w-100" max="100" value="{{ goal.progress_percent }}" aria-label="{{ goal.name }} progress">{{ goal.progress_percent }}%</progress>
+        </div>
+      {% empty %}<p class="text-muted mb-0">No active savings goals.</p>{% endfor %}
+    </div></section>
+  </div>
+</div>

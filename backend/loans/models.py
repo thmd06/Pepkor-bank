@@ -85,6 +85,7 @@ class Loan(models.Model):
         verbose_name = "Loan"
         verbose_name_plural = "Loans"
         ordering = ["-applied_at"]
+        permissions = [("disburse_loan", "Can approve and disburse simulated loans")]
 
     def __str__(self):
         return f"{self.get_loan_type_display()} — {self.principal_amount} ({self.status})"

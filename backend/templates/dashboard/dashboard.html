@@ -70,7 +70,7 @@
           <div class="d-flex justify-content-between align-items-start mb-3">
             <div>
               <div class="small opacity-75 text-uppercase letter-spacing-1">
-                {{ account.get_account_type_display }} Account
+                <a class="text-white" href="{% url 'accounts:detail' account.pk %}">{{ account.name }}</a>
               </div>
               <div class="small opacity-75">{{ account.currency }}</div>
             </div>
@@ -183,9 +183,9 @@
                 {{ tx.description|default:"—"|truncatechars:40 }}
               </td>
               <td class="text-end fw-semibold
-                {% if tx.transaction_type == 'DEPOSIT' %}text-success
+                {% if tx.direction == 'Credit' %}text-success
                 {% else %}text-danger{% endif %}">
-                {% if tx.transaction_type == 'DEPOSIT' %}+{% else %}-{% endif %}
+                {% if tx.direction == 'Credit' %}+{% elif tx.direction == 'Debit' %}−{% endif %}
                 R {{ tx.amount|floatformat:2 }}
               </td>
               <td class="text-end small text-muted">
@@ -222,4 +222,7 @@
   </div>
 
 </div>
+<section class="container pb-4">
+  {% include "dashboard/banking_overview.html" %}
+</section>
 {% endblock content %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Verify your contacts | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4">
+  <h1 class="h3">Verify your contacts</h1>
+  <p>Complete both steps to access your account. You can correct an unverified detail before sending another code.</p>
+  <div class="row g-3">
+    {% for section in sections %}
+      <section class="col-12 col-md-6">
+        <div class="card card-body h-100">
+          <h2 class="h5">{{ section.title }}</h2>
+          {% if section.verified %}<p class="text-success">{{ section.target }} verified</p>
+          {% else %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="channel" value="{{ section.channel }}">
+              {{ section.send_form.as_p }}
+              <button class="btn btn-outline-primary" name="action" value="send">Send or resend code</button>
+            </form>
+            {% if section.sent %}
+              <form method="post" class="mt-3">
+                {% csrf_token %}
+                <input type="hidden" name="channel" value="{{ section.channel }}">
+                {{ section.code_form.as_p }}
+                <button class="btn btn-pepkor" name="action" value="verify">Verify</button>
+              </form>
+            {% endif %}
+          {% endif %}
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+  <a class="d-inline-block mt-3" href="{% url 'users:login' %}">Back to sign-in</a>
+</main>
+{% endblock %}

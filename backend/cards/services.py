@@ -60,8 +60,8 @@ def issue_card(
     )
 
     logger.info(
-        "Card issued: id=%s user=%s account=%s type=%s",
-        card.pk, user.pk, account.account_number, card_type,
+        "Card issued: id=%s user=%s account_id=%s type=%s",
+        card.pk, user.pk, account.pk, card_type,
     )
     return card
 
@@ -69,6 +69,8 @@ def issue_card(
 @transaction.atomic
 def activate_card(*, card: Card) -> Card:
     """Activate an INACTIVE card."""
+    if not card.account.is_active:
+        raise CardError("The linked account is inactive.")
     if card.status != Card.CardStatus.INACTIVE:
         raise CardError(
             f"Card cannot be activated — current status is {card.get_status_display()}."
@@ -96,6 +98,8 @@ def block_card(*, card: Card) -> Card:
 @transaction.atomic
 def unblock_card(*, card: Card) -> Card:
     """User-initiated unfreeze — BLOCKED → ACTIVE."""
+    if not card.account.is_active:
+        raise CardError("The linked account is inactive.")
     if card.status != Card.CardStatus.BLOCKED:
         raise CardError(
             f"Only blocked cards can be unblocked — current status is {card.get_status_display()}."

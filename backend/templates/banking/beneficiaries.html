@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Beneficiaries | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h3 mb-0">Beneficiaries</h1>
+    <a class="btn btn-pepkor" href="{% url 'banking:beneficiary_add' %}">Add beneficiary</a>
+  </div>
+  <form method="get" class="d-flex gap-2 mb-3" style="max-width: 33rem">
+    <input class="form-control" aria-label="Search beneficiaries" name="q" value="{{ q }}" placeholder="Name or reference">
+    <button class="btn btn-outline-primary">Search</button>
+  </form>
+  <div class="list-group shadow-sm">
+    {% for item in beneficiaries %}
+      <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="{% url 'banking:beneficiary' item.pk %}">
+        <div><strong>{{ item.name }}</strong><div class="small text-muted">Account ending {{ item.account.account_number|slice:"-4:" }}{% if item.reference %} · {{ item.reference }}{% endif %}</div></div>
+        {% if item.favourite %}<span class="small text-warning-emphasis">Favourite</span>{% endif %}
+      </a>
+    {% empty %}<div class="list-group-item text-muted">No beneficiaries match this view.</div>{% endfor %}
+  </div>
+</main>
+{% endblock %}

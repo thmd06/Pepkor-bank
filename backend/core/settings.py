@@ -1,6 +1,6 @@
 from decouple import config
+from decimal import Decimal
 from pathlib import Path
-import os
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Paths
@@ -13,8 +13,52 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Security
 # ─────────────────────────────────────────────────────────────────────────────
 SECRET_KEY = config('SECRET_KEY')
-DEBUG = config('DEBUG', default=True, cast=bool)
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='*').split(',')
+try:
+    legacy_debug = config('DEBUG', default=True, cast=bool)
+except ValueError:
+    # The Windows toolchain can set DEBUG to a build configuration name.
+    legacy_debug = False
+DEBUG = config('PEPKORBANK_DEBUG', default=legacy_debug, cast=bool)
+ALLOWED_HOSTS = [host.strip() for host in config(
+    'ALLOWED_HOSTS', default='localhost,127.0.0.1,[::1]'
+).split(',') if host.strip()]
+SESSION_COOKIE_SECURE = config('PEPKORBANK_SECURE_COOKIES', default=not DEBUG, cast=bool)
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+SECURE_REFERRER_POLICY = 'same-origin'
+EMAIL_BACKEND = 'django.core.mail.backends.' + {
+    'console': 'console.EmailBackend', 'memory': 'locmem.EmailBackend', 'smtp': 'smtp.EmailBackend',
+}[config('PEPKORBANK_EMAIL_BACKEND', default='console')]
+EMAIL_HOST = config('PEPKORBANK_SMTP_HOST', default='localhost')
+EMAIL_PORT = config('PEPKORBANK_SMTP_PORT', default=587, cast=int)
+EMAIL_HOST_USER = config('PEPKORBANK_SMTP_USER', default='')
+EMAIL_HOST_PASSWORD = config('PEPKORBANK_SMTP_PASSWORD', default='')
+EMAIL_USE_TLS = config('PEPKORBANK_SMTP_TLS', default=False, cast=bool)
+EMAIL_USE_SSL = config('PEPKORBANK_SMTP_SSL', default=False, cast=bool)
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = config('PEPKORBANK_FROM_EMAIL',
+                            default='PepkorBank Simulation <no-reply@pepkorbank.invalid>')
+SMS_BACKEND = config('PEPKORBANK_SMS_BACKEND', default='console')
+SMS_ACCOUNT_ID = config('PEPKORBANK_SMS_ACCOUNT_ID', default='')
+SMS_AUTH_USER = config('PEPKORBANK_SMS_AUTH_USER', default='')
+SMS_AUTH_SECRET = config('PEPKORBANK_SMS_AUTH_SECRET', default='')
+SMS_SENDER = config('PEPKORBANK_SMS_SENDER', default='')
+OTP_EXPIRY_SECONDS = config('PEPKORBANK_OTP_EXPIRY', default=300, cast=int)
+OTP_ATTEMPTS = config('PEPKORBANK_OTP_ATTEMPTS', default=5, cast=int)
+OTP_RESEND_SECONDS = config('PEPKORBANK_OTP_COOLDOWN', default=60, cast=int)
+OTP_SEND_IP = config('PEPKORBANK_OTP_SEND_IP', default=20, cast=int)
+OTP_SEND_CONTACT = config('PEPKORBANK_OTP_SEND_CONTACT', default=4, cast=int)
+OTP_SEND_ACCOUNT = config('PEPKORBANK_OTP_SEND_ACCOUNT', default=8, cast=int)
+OTP_VERIFY_IP = config('PEPKORBANK_OTP_VERIFY_IP', default=35, cast=int)
+OTP_VERIFY_ACCOUNT = config('PEPKORBANK_OTP_VERIFY_ACCOUNT', default=12, cast=int)
+SMS_DAILY_LIMIT = config('PEPKORBANK_SMS_DAILY_LIMIT', default=100, cast=int)
+SMS_DAILY_PHONE = config('PEPKORBANK_SMS_DAILY_PHONE', default=6, cast=int)
+SMS_DAILY_ACCOUNT = config('PEPKORBANK_SMS_DAILY_ACCOUNT', default=12, cast=int)
+SAVINGS_ANNUAL_RATE = config('PEPKORBANK_SAVINGS_RATE', default='3.00', cast=Decimal)
+FIXED_ANNUAL_RATE = config('PEPKORBANK_FIXED_RATE', default='5.00', cast=Decimal)
+TRUSTED_PROXY_NETWORKS = tuple(filter(None, map(str.strip, config(
+    'PEPKORBANK_TRUSTED_PROXIES', default=''
+).split(','))))
+TOTP_ENCRYPTION_KEY = config('PEPKORBANK_TOTP_ENCRYPTION_KEY', default='')
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -60,6 +104,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'users.session_security.SecuritySessionMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -116,6 +161,7 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 10},
     }
 }
 

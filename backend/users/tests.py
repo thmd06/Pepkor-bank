@@ -142,6 +142,10 @@ class LoginViewLockoutIntegrationTests(TestCase):
             first_name="Real",
             last_name="User",
         )
+        self.user.email_verified_at = timezone.now()
+        self.user.phone_verified_at = timezone.now()
+        self.user.phone_number = "+27821231234"
+        self.user.save(update_fields=["email_verified_at", "phone_verified_at", "phone_number"])
 
     def _attempt_login(self, password):
         return self.client.post(
@@ -204,12 +208,16 @@ class LoginViewLockoutIntegrationTests(TestCase):
         )
 
     def test_other_users_are_not_affected_by_this_users_lockout(self):
-        create_user(
+        other = create_user(
             email="otheruser@example.com",
             password="An0therStr0ngPassword!",
             first_name="Other",
             last_name="User",
         )
+        other.email_verified_at = timezone.now()
+        other.phone_verified_at = timezone.now()
+        other.phone_number = "+27821231235"
+        other.save(update_fields=["email_verified_at", "phone_verified_at", "phone_number"])
         for _ in range(LOCKOUT_MAX_ATTEMPTS):
             self._attempt_login("wrong-password")
 
@@ -219,7 +227,7 @@ class LoginViewLockoutIntegrationTests(TestCase):
         )
         # Other user should be able to log in normally — 302 redirect to
         # dashboard, not the lockout error re-rendered on the login page.
-        self.assertEqual(response.status_code, 302)
+        self.assertRedirects(response, reverse("dashboard:home"), fetch_redirect_response=False)
 
 
 class SecurityHardeningTests(TestCase):
@@ -227,6 +235,10 @@ class SecurityHardeningTests(TestCase):
         self.password = "  C0rrectHorseBattery!  "
         self.user = create_user(email="secure@example.com", password=self.password,
                                 first_name="Secure", last_name="Customer")
+        self.user.email_verified_at = timezone.now()
+        self.user.phone_verified_at = timezone.now()
+        self.user.phone_number = "+27821231234"
+        self.user.save(update_fields=["email_verified_at", "phone_verified_at", "phone_number"])
 
     def test_external_redirect_rejected(self):
         for target in ("https://example.org/", "//example.org/", "/\\example.org/"):
@@ -272,6 +284,6 @@ class SecurityHardeningTests(TestCase):
     def test_registration_preserves_password_whitespace(self):
         from .forms import RegistrationForm
         form = RegistrationForm({"first_name": "Test", "last_name": "Person",
-            "email": "new@example.com", "password1": self.password, "password2": self.password})
+            "email": "new@example.com", "phone_number": "0821231234", "password1": self.password, "password2": self.password})
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.cleaned_data["password1"], self.password)

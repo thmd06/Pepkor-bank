@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ goal.name }} | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4" style="max-width:45rem">
+  <a class="btn btn-sm btn-outline-secondary mb-3" href="{% url 'accounts:goals' %}">Savings goals</a>
+  <section class="card shadow-sm border-0"><div class="card-body p-4">
+    <h1 class="h4">{{ goal.name }}</h1>
+    <p class="text-muted">{% if goal.closed_at %}Closed on {{ goal.closed_at|date:"d M Y" }}{% elif goal.completed_at %}Target reached{% else %}In progress{% endif %}</p>
+    <p>R {{ goal.progress_balance|floatformat:2 }} {% if goal.closed_at %}released against{% else %}saved toward{% endif %} R {{ goal.target|floatformat:2 }}</p>
+    {% if goal.target_date %}<p>Target date {{ goal.target_date|date:"d M Y" }}</p>{% endif %}
+    <progress class="w-100 mb-3" aria-label="Goal progress" max="100" value="{{ goal.progress_percent }}">{{ goal.progress_percent }}%</progress>
+    <div class="d-flex gap-2 flex-wrap">
+      {% if not goal.closed_at %}
+        <a class="btn btn-pepkor" href="{% url 'accounts:goal_contribute' goal.pk %}">Contribute</a>
+        <a class="btn btn-outline-secondary" href="{% url 'accounts:goal_edit' goal.pk %}">Edit</a>
+        <a class="btn btn-outline-danger" href="{% url 'accounts:goal_close' goal.pk %}">Close goal</a>
+      {% endif %}
+      <a class="btn btn-outline-primary" href="{% url 'transactions:history' %}?account={{ goal.account_id }}">Goal history</a>
+    </div>
+  </div></section>
+</main>
+{% endblock %}

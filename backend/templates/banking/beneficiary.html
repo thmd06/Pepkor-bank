@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ beneficiary.name }} | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4" style="max-width: 45rem">
+  <a class="btn btn-sm btn-outline-secondary mb-3" href="{% url 'banking:beneficiaries' %}">Beneficiaries</a>
+  <section class="card shadow-sm border-0"><div class="card-body p-4">
+    <h1 class="h4">{{ beneficiary.name }}</h1>
+    <dl><dt>Destination account</dt><dd>Ending {{ beneficiary.account.account_number|slice:"-4:" }}</dd>
+    <dt>Payment reference</dt><dd>{{ beneficiary.reference|default:"None" }}</dd>
+    <dt>Favourite</dt><dd>{{ beneficiary.favourite|yesno:"Yes,No" }}</dd></dl>
+    <div class="d-flex gap-2 flex-wrap">
+      <a class="btn btn-pepkor" href="{% url 'banking:beneficiary_pay' beneficiary.pk %}">Pay now</a>
+      <a class="btn btn-outline-primary" href="{% url 'banking:payment_new' %}?beneficiary={{ beneficiary.pk }}">Schedule payment</a>
+      <a class="btn btn-outline-secondary" href="{% url 'banking:beneficiary_edit' beneficiary.pk %}">Edit</a>
+      <form method="post" action="{% url 'banking:beneficiary_remove' beneficiary.pk %}" onsubmit="return confirm('Remove this beneficiary and cancel pending instructions?')">
+        {% csrf_token %}<button class="btn btn-outline-danger">Remove</button>
+      </form>
+    </div>
+  </div></section>
+</main>
+{% endblock %}

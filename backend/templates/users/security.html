@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Security | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4">
+  <h1 class="h3 mb-4">Security</h1>
+  <section class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5">Sign-in and transactions</h2>
+      <p>Email verified for {{ user.email }}</p>
+      <p>Phone verified for {{ user.phone_number }}</p>
+      <p>Sign-in verification
+        {% if user.two_step_method %}{{ user.get_two_step_method_display }}
+        {% elif user.is_staff %}Email{% else %}Off{% endif %}
+      </p>
+      <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-outline-primary" href="{% url 'users:two_step' %}">Change sign-in verification</a>
+        <a class="btn btn-outline-primary" href="{% url 'users:change_email' %}">Change email</a>
+        <a class="btn btn-outline-primary" href="{% url 'users:change_phone' %}">Change phone</a>
+        <a class="btn btn-outline-primary" href="{% url 'users:transaction_pin' %}">{% if user.transaction_pin_hash %}Change{% else %}Set{% endif %} transaction PIN</a>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-body">
+      <h2 class="h5">Active sessions</h2>
+      <div class="list-group list-group-flush">
+        {% for session in sessions %}
+          <div class="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="text-break">
+              <strong>{% if session.pk == current_session.pk %}This session{% else %}Other session{% endif %}</strong>
+              <div>{{ session.user_agent|default:"Unknown browser" }}</div>
+              <div class="small text-muted">Signed in {{ session.created_at|date:"d M Y H:i" }} · {{ session.ip_address|default:"Unknown IP" }}</div>
+            </div>
+            <form method="post" action="{% url 'users:revoke_session' session.pk %}">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger" type="submit">Sign out session</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}

@@ -73,3 +73,76 @@ class ATM(models.Model):
 
     def __str__(self):
         return f"ATM — {self.location_description}"
+
+
+
+class Beneficiary(models.Model):
+    user = models.ForeignKey("users.User", on_delete=models.PROTECT, related_name="beneficiaries")
+    account = models.ForeignKey("accounts.BankAccount", on_delete=models.PROTECT, related_name="saved_by")
+    name = models.CharField(max_length=100)
+    reference = models.CharField(max_length=100, blank=True)
+    favourite = models.BooleanField(default=False)
+    removed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-favourite", "name", "pk"]
+        constraints = [models.UniqueConstraint(fields=("user", "account"), name="banking_unique_beneficiary")]
+
+    def __str__(self):
+        return self.name
+
+
+class PaymentMandate(models.Model):
+    class Frequency(models.TextChoices):
+        ONCE = "once", "One time"
+        DAILY = "daily", "Daily"
+        WEEKLY = "weekly", "Weekly"
+        MONTHLY = "monthly", "Monthly"
+        CUSTOM = "custom", "Custom day interval"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        PAUSED = "paused", "Paused"
+        CANCELLED = "cancelled", "Cancelled"
+        COMPLETED = "completed", "Completed"
+        FAILED = "failed", "Failed"
+
+    user = models.ForeignKey("users.User", on_delete=models.PROTECT, related_name="payment_mandates")
+    source = models.ForeignKey("accounts.BankAccount", on_delete=models.PROTECT, related_name="payment_mandates")
+    beneficiary = models.ForeignKey(Beneficiary, on_delete=models.PROTECT, related_name="mandates")
+    amount = models.DecimalField(max_digits=15, decimal_places=2)
+    reference = models.CharField(max_length=100)
+    frequency = models.CharField(choices=Frequency.choices, max_length=8)
+    interval_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    next_run_at = models.DateTimeField()
+    anchor_day = models.PositiveSmallIntegerField()
+    ends_on = models.DateField(null=True, blank=True)
+    max_executions = models.PositiveIntegerField(null=True, blank=True)
+    execution_count = models.PositiveIntegerField(default=0)
+    status = models.CharField(choices=Status.choices, max_length=10, default=Status.PENDING)
+    request_key = models.UUIDField()
+    request_digest = models.CharField(max_length=64)
+    authorized_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["next_run_at", "pk"]
+        indexes = [models.Index(fields=["status", "next_run_at"], name="banking_due_mandate_idx")]
+        constraints = [
+            models.UniqueConstraint(fields=("user", "request_key"), name="banking_unique_mandate_request"),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="banking_mandate_positive"),
+        ]
+
+
+class PaymentExecution(models.Model):
+    mandate = models.ForeignKey(PaymentMandate, on_delete=models.PROTECT, related_name="executions")
+    scheduled_for = models.DateTimeField()
+    executed_at = models.DateTimeField(auto_now_add=True)
+    entry = models.OneToOneField("transactions.Transaction", on_delete=models.PROTECT, null=True, blank=True,
+                                 related_name="scheduled_execution")
+    failure_reason = models.CharField(max_length=220, blank=True)
+
+    class Meta:
+        ordering = ["-scheduled_for", "-pk"]
+        constraints = [models.UniqueConstraint(fields=("mandate", "scheduled_for"),
+                                               name="banking_one_execution_per_slot")]

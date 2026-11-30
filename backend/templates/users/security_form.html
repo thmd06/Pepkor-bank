@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | PepkorBank{% endblock %}
+{% block content %}
+<main class="auth-wrapper">
+  <section class="auth-card">
+    <h1 class="h4 mb-3">{{ title }}</h1>
+    {% if instructions %}<p>{{ instructions }}</p>{% endif %}
+    {% if resend %}
+      <form method="post" class="mb-3">
+        {% csrf_token %}
+        <button class="btn btn-outline-primary" name="action" value="send">Send or resend code</button>
+      </form>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn-pepkor w-100" type="submit">{{ submit }}</button>
+    </form>
+    <div class="mt-3">
+      {% if security_page %}<a href="{% url 'users:security' %}">Back to Security</a>
+      {% else %}<a href="{% url 'users:login' %}">Back to sign-in</a>{% endif %}
+    </div>
+  </section>
+</main>
+{% endblock %}

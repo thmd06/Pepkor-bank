@@ -11,7 +11,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import BankAccount
-from transactions.services import deposit
+from transactions.services import TransactionError, post_loan_disbursement
+from users.models import User
+from users.security import audit
 from .models import Loan, LoanRepayment
 
 logger = logging.getLogger(__name__)
@@ -101,7 +103,9 @@ def apply_for_loan(
         raise LoanError("Loan amount must be greater than zero.")
     if term_months < 1 or term_months > 360:
         raise LoanError("Loan term must be between 1 and 360 months.")
-    if not account.is_active:
+    if not BankAccount.objects.select_for_update().filter(
+        pk=account.pk, user=user, status=BankAccount.AccountStatus.ACTIVE,
+    ).exists():
         raise LoanError("Disbursement account must be active.")
 
     interest_rate = get_default_rate(loan_type)
@@ -124,34 +128,34 @@ def apply_for_loan(
         "Loan applied: id=%s user=%s type=%s amount=%s",
         loan.pk, user.pk, loan_type, principal_amount,
     )
-    _fire_loan_notification(loan)
+    transaction.on_commit(lambda: _fire_loan_notification(loan))
     return loan
 
 
 # ── Admin: approve and disburse ───────────────────────────────────────────────
 
 @transaction.atomic
-def approve_and_disburse(*, loan: Loan) -> Loan:
+def approve_and_disburse(*, loan: Loan, actor) -> Loan:
     """
     Approve a loan, disburse the principal to the linked account,
     and generate the full repayment schedule.
     Called from the Django admin action.
     """
+    actor = _require_staff(actor, "loans.disburse_loan")
+    loan = Loan.objects.select_for_update().get(pk=loan.pk)
     if loan.status not in (Loan.LoanStatus.APPLIED, Loan.LoanStatus.UNDER_REVIEW):
         raise LoanError(
             f"Loan cannot be approved — current status is {loan.get_status_display()}."
         )
-    if not loan.account or not loan.account.is_active:
+    if not loan.account_id:
         raise LoanError("No active disbursement account linked to this loan.")
 
     now = timezone.now()
 
-    # Disburse via the transaction engine
-    deposit(
-        account=loan.account,
-        amount=loan.principal_amount,
-        description=f"{loan.get_loan_type_display()} disbursement — Loan #{loan.pk}",
-    )
+    try:
+        post_loan_disbursement(actor=actor, loan=loan)
+    except TransactionError as exc:
+        raise LoanError(str(exc)) from exc
 
     # Update loan status
     loan.status       = Loan.LoanStatus.ACTIVE
@@ -164,7 +168,8 @@ def approve_and_disburse(*, loan: Loan) -> Loan:
     _generate_repayment_schedule(loan=loan, start_date=now.date())
 
     logger.info("Loan approved and disbursed: id=%s amount=%s", loan.pk, loan.principal_amount)
-    _fire_loan_notification(loan)
+    audit("loan_disbursed", user=loan.user, actor=actor)
+    transaction.on_commit(lambda: _fire_loan_notification(loan))
     return loan
 
 
@@ -187,8 +192,10 @@ def _generate_repayment_schedule(*, loan: Loan, start_date: date) -> None:
 # ── Admin: reject ─────────────────────────────────────────────────────────────
 
 @transaction.atomic
-def reject_loan(*, loan: Loan, reason: str = "") -> Loan:
+def reject_loan(*, loan: Loan, actor, reason: str = "") -> Loan:
     """Reject a loan application."""
+    actor = _require_staff(actor, "loans.change_loan")
+    loan = Loan.objects.select_for_update().get(pk=loan.pk)
     if loan.status not in (Loan.LoanStatus.APPLIED, Loan.LoanStatus.UNDER_REVIEW):
         raise LoanError(
             f"Loan cannot be rejected — current status is {loan.get_status_display()}."
@@ -196,6 +203,30 @@ def reject_loan(*, loan: Loan, reason: str = "") -> Loan:
     loan.status = Loan.LoanStatus.REJECTED
     loan.notes  = reason
     loan.save(update_fields=["status", "notes"])
-    logger.info("Loan rejected: id=%s reason=%s", loan.pk, reason)
-    _fire_loan_notification(loan)
+    audit("loan_rejected", user=loan.user, actor=actor)
+    transaction.on_commit(lambda: _fire_loan_notification(loan))
     return loan
+
+
+def _require_staff(actor, permission):
+    if not actor.is_authenticated:
+        raise LoanError("Staff authorization is required.")
+    current = User.objects.select_for_update().filter(
+        pk=actor.pk, is_active=True, is_staff=True, email_verified_at__isnull=False,
+        phone_verified_at__isnull=False, totp_secret="",
+    ).first()
+    if not current or not current.has_perm(permission):
+        raise LoanError("Staff authorization is required.")
+    return current
+
+
+@transaction.atomic
+def mark_under_review(*, loans, actor):
+    actor = _require_staff(actor, "loans.change_loan")
+    selected = loans.filter(status=Loan.LoanStatus.APPLIED)
+    selected = Loan.objects.filter(pk__in=selected.values("pk"), status=Loan.LoanStatus.APPLIED)
+    rows = list(selected.select_for_update().order_by("pk"))
+    selected.filter(pk__in=[loan.pk for loan in rows]).update(status=Loan.LoanStatus.UNDER_REVIEW)
+    for loan in rows:
+        audit("loan_under_review", user=loan.user, actor=actor)
+    return len(rows)

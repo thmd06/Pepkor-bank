@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Payments | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h3 mb-0">Payments</h1><a class="btn btn-pepkor" href="{% url 'banking:payment_new' %}">Schedule payment</a>
+  </div>
+  <div class="d-flex gap-2 flex-wrap my-3">
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'banking:payments' %}">All</a>
+    {% for value,label in statuses %}<a class="btn btn-sm {% if selected_status == value %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?status={{ value }}">{{ label }}</a>{% endfor %}
+  </div>
+  <div class="card border-0 shadow-sm table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th scope="col">Beneficiary</th><th scope="col">Amount</th><th scope="col">Schedule</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for payment in payments %}
+          <tr><td><a href="{% url 'banking:payment' payment.pk %}">{{ payment.beneficiary.name }}</a></td>
+          <td>R {{ payment.amount|floatformat:2 }}</td><td>{{ payment.get_frequency_display }}{% if payment.status == "pending" or payment.status == "paused" %}<br><small>{{ payment.next_run_at|date:"d M Y H:i" }}</small>{% endif %}</td>
+          <td>{{ payment.get_status_display }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="text-muted p-3">No payment instructions here.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</main>
+{% endblock %}

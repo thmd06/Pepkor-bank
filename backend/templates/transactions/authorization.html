@@ -1,0 +1,8 @@
+{{ form.request_token }}
+{{ form.non_field_errors }}
+<div class="mb-4">
+  {{ form.pin.label_tag }}
+  {{ form.pin }}
+  {{ form.pin.errors }}
+  <a class="small d-inline-block mt-2" href="{% url 'users:transaction_pin' %}">Set or change your transaction PIN</a>
+</div>

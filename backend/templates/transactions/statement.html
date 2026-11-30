@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Download statement | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4" style="max-width:42rem">
+  <a class="btn btn-sm btn-outline-secondary mb-3" href="{% url 'transactions:history' %}">Transaction history</a>
+  <section class="card border-0 shadow-sm"><div class="card-body p-4">
+    <h1 class="h4">Download statement</h1>
+    <p class="text-muted">Choose an account and a month or a custom date range.</p>
+    <form method="get">
+      {{ form.as_p }}
+      <button class="btn btn-pepkor" name="download" value="1">Download PDF</button>
+    </form>
+  </div></section>
+</main>
+{% endblock %}

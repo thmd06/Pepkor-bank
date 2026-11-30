@@ -3,8 +3,10 @@ loans/admin.py — Admin with approve/reject actions.
 """
 from django.contrib import admin, messages
 from django.utils.html import format_html
+from core.admin import ReadOnlyAdmin
+
 from .models import Loan, LoanRepayment
-from .services import LoanError, approve_and_disburse, reject_loan
+from .services import LoanError, approve_and_disburse, mark_under_review, reject_loan
 
 
 class LoanRepaymentInline(admin.TabularInline):
@@ -15,6 +17,9 @@ class LoanRepaymentInline(admin.TabularInline):
         "amount_paid", "status", "paid_at",
     )
     can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Loan)
@@ -28,7 +33,9 @@ class LoanAdmin(admin.ModelAdmin):
     search_fields = ("user__email", "user__first_name", "user__last_name")
     readonly_fields = (
         "applied_at", "approved_at", "disbursed_at",
-        "monthly_instalment", "total_repayable",
+        "monthly_instalment", "total_repayable", "status", "user", "account", "loan_type",
+        "principal_amount", "interest_rate", "term_months", "outstanding_balance",
+        "due_date", "settled_at",
     )
     inlines = [LoanRepaymentInline]
     actions = ["action_approve", "action_reject", "action_under_review"]
@@ -51,11 +58,20 @@ class LoanAdmin(admin.ModelAdmin):
         )
     status_badge.short_description = "Status"
 
-    @admin.action(description="✅ Approve and disburse selected loans")
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_disburse_permission(self, request):
+        return request.user.has_perm("loans.disburse_loan")
+
+    @admin.action(description="✅ Approve and disburse selected loans", permissions=["disburse"])
     def action_approve(self, request, queryset):
         for loan in queryset:
             try:
-                approve_and_disburse(loan=loan)
+                loan = approve_and_disburse(loan=loan, actor=request.user)
                 self.message_user(
                     request,
                     f"Loan #{loan.pk} approved and disbursed — R{loan.principal_amount} → account {loan.account.account_number}",
@@ -64,25 +80,23 @@ class LoanAdmin(admin.ModelAdmin):
             except LoanError as e:
                 self.message_user(request, f"Loan #{loan.pk}: {e}", messages.ERROR)
 
-    @admin.action(description="❌ Reject selected loans")
+    @admin.action(description="❌ Reject selected loans", permissions=["change"])
     def action_reject(self, request, queryset):
         for loan in queryset:
             try:
-                reject_loan(loan=loan, reason="Rejected by administrator.")
+                reject_loan(loan=loan, actor=request.user, reason="Rejected by administrator.")
                 self.message_user(request, f"Loan #{loan.pk} rejected.", messages.WARNING)
             except LoanError as e:
                 self.message_user(request, f"Loan #{loan.pk}: {e}", messages.ERROR)
 
-    @admin.action(description="🔍 Mark selected loans as Under Review")
+    @admin.action(description="🔍 Mark selected loans as Under Review", permissions=["change"])
     def action_under_review(self, request, queryset):
-        updated = queryset.filter(status=Loan.LoanStatus.APPLIED).update(
-            status=Loan.LoanStatus.UNDER_REVIEW
-        )
+        updated = mark_under_review(loans=queryset, actor=request.user)
         self.message_user(request, f"{updated} loan(s) marked as Under Review.", messages.INFO)
 
 
 @admin.register(LoanRepayment)
-class LoanRepaymentAdmin(admin.ModelAdmin):
+class LoanRepaymentAdmin(ReadOnlyAdmin):
     list_display = ("loan", "instalment_number", "due_date", "amount_due", "amount_paid", "status")
     list_filter = ("status",)
     readonly_fields = ("loan", "instalment_number", "due_date", "amount_due")

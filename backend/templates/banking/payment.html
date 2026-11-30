@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Payment instruction | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4">
+  <a class="btn btn-sm btn-outline-secondary mb-3" href="{% url 'banking:payments' %}">Payments</a>
+  <section class="card shadow-sm border-0 mb-4"><div class="card-body p-4">
+    <h1 class="h4">{{ payment.beneficiary.name }}</h1>
+    <p class="h5">R {{ payment.amount|floatformat:2 }}</p>
+    <dl class="row">
+      <dt class="col-sm-3">From</dt><dd class="col-sm-9">{{ payment.source.name }} · ending {{ payment.source.account_number|slice:"-4:" }}</dd>
+      <dt class="col-sm-3">Reference</dt><dd class="col-sm-9">{{ payment.reference }}</dd>
+      <dt class="col-sm-3">Schedule</dt><dd class="col-sm-9">{{ payment.get_frequency_display }}{% if payment.interval_days %} · {{ payment.interval_days }} days{% endif %}</dd>
+      <dt class="col-sm-3">Status</dt><dd class="col-sm-9">{{ payment.get_status_display }}</dd>
+      {% if payment.status == "pending" or payment.status == "paused" %}
+      <dt class="col-sm-3">Next occurrence</dt><dd class="col-sm-9">{{ payment.next_run_at|date:"d M Y H:i" }} (SAST)</dd>
+      {% endif %}
+      {% if payment.ends_on %}<dt class="col-sm-3">End date</dt><dd class="col-sm-9">{{ payment.ends_on|date:"d M Y" }}</dd>{% endif %}
+      {% if payment.max_executions %}<dt class="col-sm-3">Execution limit</dt><dd class="col-sm-9">{{ payment.execution_count }} of {{ payment.max_executions }}</dd>{% endif %}
+    </dl>
+    {% if payment.status == "pending" or payment.status == "paused" %}
+      <div class="d-flex flex-wrap align-items-start gap-2">
+        <form method="post" action="{% url 'banking:payment_action' payment.pk %}" onsubmit="return confirm('Cancel this payment instruction?')">
+          {% csrf_token %}<button class="btn btn-outline-danger" name="action" value="cancel">Cancel payment</button>
+        </form>
+        {% if payment.frequency != "once" %}
+          <a class="btn btn-outline-primary" href="{% url 'banking:payment_edit' payment.pk %}">Edit instructions</a>
+          <form method="post" action="{% url 'banking:payment_action' payment.pk %}">
+            {% csrf_token %}
+            {% if payment.status == "paused" %}
+              <div class="input-group">{{ pin_form.pin }}<button class="btn btn-pepkor" name="action" value="resume">Resume</button></div>
+            {% else %}<button class="btn btn-outline-secondary" name="action" value="pause">Pause</button>{% endif %}
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div></section>
+  <h2 class="h5">Execution history</h2>
+  <div class="card table-responsive shadow-sm border-0">
+    <table class="table align-middle mb-0"><thead><tr><th>Scheduled</th><th>Processed</th><th>Result</th></tr></thead><tbody>
+    {% for row in executions %}
+      <tr><td>{{ row.scheduled_for|date:"d M Y H:i" }}</td><td>{{ row.executed_at|date:"d M Y H:i" }}</td>
+        <td>{% if row.entry %}<a href="{% url 'transactions:receipt' row.entry.reference_number %}">Posted · Download receipt</a>{% else %}Failed · {{ row.failure_reason }}{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="3" class="p-3 text-muted">This payment has no executions yet.</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+</main>
+{% endblock %}

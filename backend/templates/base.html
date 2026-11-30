@@ -129,8 +129,16 @@
     <div class="container">
       <a class="navbar-brand" href="/">Pepkor<span>Bank</span></a>
       {% if user.is_authenticated %}
-      <div class="d-flex align-items-center gap-3">
-        <span class="text-white-50 small">{{ user.get_full_name }}</span>
+      <div class="d-flex align-items-center flex-wrap gap-2" aria-label="Banking navigation">
+        <a href="{% url 'accounts:list' %}" class="btn btn-sm btn-outline-light">Accounts</a>
+        <a href="{% url 'banking:beneficiaries' %}" class="btn btn-sm btn-outline-light">Beneficiaries</a>
+        <a href="{% url 'banking:payments' %}" class="btn btn-sm btn-outline-light">Payments</a>
+        <a href="{% url 'transactions:history' %}" class="btn btn-sm btn-outline-light">History</a>
+        <a href="{% url 'users:security' %}" class="btn btn-sm btn-outline-light">Security</a>
+        {% if user.is_staff and perms.users.view_securityevent %}
+          <a href="{% url 'admin:users_securityevent_changelist' %}" class="btn btn-sm btn-outline-light">Security audit</a>
+        {% endif %}
+        <span class="text-white-50 small d-none d-md-inline">{{ user.get_full_name }}</span>
         <form method="post" action="{% url 'users:logout' %}" class="m-0">
           {% csrf_token %}
           <button type="submit" class="btn btn-sm btn-outline-light">Sign out</button>
@@ -141,63 +149,21 @@
   </nav>
   {% endblock navbar %}
 
+  {% block flash_messages %}
+    {% if messages %}
+      <div class="container mt-3">
+        {% for message in messages %}
+          <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="status">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endblock %}
   {% block content %}{% endblock content %}
-
-  <!-- SweetAlert2 -->
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
 
   <!-- Bootstrap 5 JS bundle (includes Popper) -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
           integrity="sha384-YvpcrYf0tY3lHB60NNkmXc4s9bIOgUxi8T/jzmP7Sm8xEBKXHhMPqM2dqkVqSP7"
           crossorigin="anonymous"></script>
-
-  <!-- Django messages → SweetAlert2 toasts ─────────────────────────────── -->
-  {% if messages %}
-  <script>
-  (function () {
-    const map = {
-      "success": "success",
-      "error":   "error",
-      "warning": "warning",
-      "info":    "info",
-      "debug":   "info",
-    };
-    const queue = [
-      {% for message in messages %}
-      {
-        icon:  map["{{ message.tags }}"] || "info",
-        title: {{ message|safe|json_script:"" }},
-        /* Use the raw string — json_script handles escaping */
-      },
-      {% endfor %}
-    ];
-
-    // Build safe title strings from Django's escaping
-    const rawMessages = [
-      {% for message in messages %}
-      "{{ message|escapejs }}",
-      {% endfor %}
-    ];
-
-    rawMessages.forEach((text, i) => {
-      const icon = queue[i] ? queue[i].icon : "info";
-      Swal.fire({
-        icon: icon,
-        title: text,
-        toast: true,
-        position: "top-end",
-        showConfirmButton: false,
-        timer: 4000,
-        timerProgressBar: true,
-        didOpen: (toast) => {
-          toast.addEventListener("mouseenter", Swal.stopTimer);
-          toast.addEventListener("mouseleave", Swal.resumeTimer);
-        },
-      });
-    });
-  })();
-  </script>
-  {% endif %}
 
   {% block extra_js %}{% endblock %}
 </body>

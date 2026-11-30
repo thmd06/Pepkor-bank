@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Fixed deposit | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4" style="max-width:45rem">
+  <a class="btn btn-sm btn-outline-secondary mb-3" href="{% url 'accounts:fixed_list' %}">Fixed deposits</a>
+  <section class="card shadow-sm border-0"><div class="card-body p-4">
+    <h1 class="h4">Fixed deposit</h1>
+    <dl class="row">
+      <dt class="col-sm-5">Principal</dt><dd class="col-sm-7">R {{ deposit.principal|floatformat:2 }}</dd>
+      <dt class="col-sm-5">Simulated annual rate</dt><dd class="col-sm-7">{{ deposit.annual_rate|floatformat:-4 }}%</dd>
+      <dt class="col-sm-5">Expected maturity value</dt><dd class="col-sm-7">R {{ expected|floatformat:2 }}</dd>
+      <dt class="col-sm-5">Term</dt><dd class="col-sm-7">{{ deposit.term_months }} months</dd>
+      <dt class="col-sm-5">Opened</dt><dd class="col-sm-7">{{ deposit.opened_on|date:"d M Y" }}</dd>
+      <dt class="col-sm-5">Maturity</dt><dd class="col-sm-7">{{ deposit.matures_on|date:"d M Y" }}</dd>
+      <dt class="col-sm-5">Payout account</dt><dd class="col-sm-7">{{ deposit.payout_account.name }} · ending {{ deposit.payout_account.account_number|slice:"-4:" }}</dd>
+    </dl>
+    <p>Simple interest uses the actual number of days in the term divided by 365. Early withdrawal is unavailable.</p>
+    {% if deposit.matured_at %}<p class="text-success">Paid out on {{ deposit.matured_at|date:"d M Y" }}.</p>{% endif %}
+    <a class="btn btn-outline-primary" href="{% url 'transactions:history' %}?account={{ deposit.account_id }}">Deposit history</a>
+    {% if deposit.payout_entry %}<a class="btn btn-outline-primary" href="{% url 'transactions:receipt' deposit.payout_entry.reference_number %}">Maturity receipt</a>{% endif %}
+  </div></section>
+</main>
+{% endblock %}

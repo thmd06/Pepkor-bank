@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
-from accounts.models import BankAccount
+from accounts.models import BankAccount, SavingsGoal
+from banking.models import PaymentMandate
 from transactions.models import Transaction
 
 
@@ -9,8 +10,6 @@ def dashboard_view(request):
     accounts = BankAccount.objects.filter(
         user=request.user, status=BankAccount.AccountStatus.ACTIVE
     ).order_by("-opened_at")
-
-    primary_account = accounts.first()
 
     recent_transactions = Transaction.objects.filter(
         account__user=request.user
@@ -28,9 +27,14 @@ def dashboard_view(request):
 ]
     context = {
         "accounts": accounts,
-        "primary_account": primary_account,
         "recent_transactions": recent_transactions,
         "unread_notifications": unread_notifications,
         "quick_actions": quick_actions,
+        "upcoming": request.user.payment_mandates.filter(
+            status=PaymentMandate.Status.PENDING,
+        ).select_related("beneficiary")[:5],
+        "dashboard_goals": SavingsGoal.objects.filter(
+            account__user=request.user, closed_at__isnull=True,
+        ).select_related("account").order_by("name")[:4],
     }
     return render(request, "dashboard/dashboard.html", context)

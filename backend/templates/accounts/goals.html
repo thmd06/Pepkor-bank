@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Savings goals | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h3 mb-0">Savings goals</h1><a class="btn btn-pepkor" href="{% url 'accounts:goal_add' %}">Create goal</a>
+  </div>
+  <p class="text-muted">Each goal holds its own funds separately. Closing a goal transfers its funds back to an account you choose.</p>
+  <div class="d-flex gap-2 mb-3">
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:goals' %}">All</a>
+    <a class="btn btn-sm btn-outline-primary" href="?status=completed">Completed</a>
+    <a class="btn btn-sm btn-outline-primary" href="?status=closed">Closed</a>
+  </div>
+  <div class="row g-3">
+    {% for goal in goals %}
+      <div class="col-12 col-md-6 col-lg-4"><section class="card h-100 shadow-sm border-0"><div class="card-body">
+        <h2 class="h5"><a href="{% url 'accounts:goal' goal.pk %}">{{ goal.name }}</a></h2>
+        <p class="small text-muted">{% if goal.closed_at %}Closed{% elif goal.completed_at %}Target reached{% else %}In progress{% endif %}</p>
+        <p>R {{ goal.progress_balance|floatformat:2 }} of R {{ goal.target|floatformat:2 }}</p>
+        <progress class="w-100" aria-label="Progress for {{ goal.name }}" max="100" value="{{ goal.progress_percent }}">{{ goal.progress_percent }}%</progress>
+      </div></section></div>
+    {% empty %}<p class="text-muted">You have no savings goals.</p>{% endfor %}
+  </div>
+</main>
+{% endblock %}

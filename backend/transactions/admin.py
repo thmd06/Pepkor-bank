@@ -1,10 +1,12 @@
 from django.contrib import admin
 
-from .models import Transaction
+from core.admin import ReadOnlyAdmin
+
+from .models import FinancialOperation, Transaction
 
 
 @admin.register(Transaction)
-class TransactionAdmin(admin.ModelAdmin):
+class TransactionAdmin(ReadOnlyAdmin):
     list_display  = (
         "reference_number", "account", "transaction_type",
         "status", "amount", "balance_after", "created_at",
@@ -25,7 +27,7 @@ class TransactionAdmin(admin.ModelAdmin):
             )
         }),
         ("Balance Snapshot", {
-            "fields": ("balance_after",)
+            "fields": ("balance_before", "balance_after")
         }),
         ("Related Objects", {
             "fields": ("related_loan", "related_card"),
@@ -36,3 +38,11 @@ class TransactionAdmin(admin.ModelAdmin):
             "classes": ("collapse",),
         }),
     )
+
+
+@admin.register(FinancialOperation)
+class FinancialOperationAdmin(ReadOnlyAdmin):
+    list_display = ("entry", "counter_entry", "actor", "related_loan", "created_at")
+    list_select_related = ("entry", "counter_entry", "actor", "related_loan")
+    search_fields = ("entry__reference_number", "counter_entry__reference_number")
+    exclude = ("request_digest", "idempotency_key")

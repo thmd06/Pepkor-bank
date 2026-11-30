@@ -3,6 +3,7 @@
 {% block title %}Sign In — PepkorBank{% endblock %}
 
 {% block navbar %}{% endblock %}  {# hide navbar on auth pages #}
+{% block flash_messages %}{% endblock %}
 
 {% block content %}
 <div class="auth-wrapper">
@@ -11,20 +12,25 @@
     <div class="auth-logo">Pepkor<span>Bank</span></div>
     <p class="auth-subtitle">Sign in to your account</p>
 
+    {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="status">{{ message }}</div>
+    {% endfor %}
+
     <form method="post" novalidate>
       {% csrf_token %}
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 
       <div class="row g-3">
 
         <!-- Email -->
         <div class="col-12">
-          <label class="form-label" for="id_email">Email address</label>
+          <label class="form-label" for="id_identifier">Email address or phone number</label>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-            {{ form.email }}
+            {{ form.identifier }}
           </div>
-          {% if form.email.errors %}
-            <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+          {% if form.identifier.errors %}
+            <div class="text-danger small mt-1">{{ form.identifier.errors.0 }}</div>
           {% endif %}
         </div>
 
@@ -32,7 +38,7 @@
         <div class="col-12">
           <div class="d-flex justify-content-between align-items-baseline mb-1">
             <label class="form-label mb-0" for="id_password">Password</label>
-            <a href="#" class="small text-secondary" tabindex="-1">Forgot password?</a>
+            <a href="{% url 'users:password_recovery' %}" class="small">Forgot password?</a>
           </div>
           <div class="input-group">
             <span class="input-group-text"><i class="bi bi-lock"></i></span>

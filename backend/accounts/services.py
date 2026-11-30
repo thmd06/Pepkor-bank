@@ -1,14 +1,8 @@
-"""
-accounts/services.py
-────────────────────
-Business logic for bank account management.
-Views and other services call these functions — no logic lives in views.
-"""
+"""Bank account creation and account number allocation."""
 import logging
-import random
-import string
+from secrets import randbelow
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from .models import BankAccount
 
@@ -16,49 +10,37 @@ logger = logging.getLogger(__name__)
 
 
 class AccountCreationError(Exception):
-    """Raised when account creation fails for a known reason."""
-    pass
+    """An account could not be created."""
 
 
 def _generate_account_number() -> str:
-    for _ in range(10):
-        number = "".join(random.choices(string.digits, k=12))
-        if not BankAccount.objects.filter(account_number=number).exists():
-            return number
-    raise AccountCreationError(
-        "Could not generate a unique account number. Please try again."
-    )
+    return f"{randbelow(10**12):012d}"
 
 
 @transaction.atomic
-def create_account(*, user, account_type: str = BankAccount.AccountType.CHEQUE) -> BankAccount:
-    try:
-        account = BankAccount.objects.create(
-            user=user,
-            account_number=_generate_account_number(),
-            account_type=account_type,
-            status=BankAccount.AccountStatus.ACTIVE,
-            currency="ZAR",
-        )
-    except AccountCreationError:
-        raise
-    except Exception as exc:
-        logger.error("Account creation failed for user %s: %s", user.pk, exc)
-        raise AccountCreationError(
-            "Bank account could not be created. Please contact support."
-        ) from exc
+def create_account(*, user, account_type=BankAccount.AccountType.CHEQUE, display_name="", issue_debit=True,
+                   opening_key=None):
+    for _ in range(10):
+        number = _generate_account_number()
+        try:
+            with transaction.atomic():
+                account = BankAccount.objects.create(
+                    user=user, account_number=number, account_type=account_type, display_name=display_name,
+                    opening_key=opening_key,
+                )
+        except IntegrityError as exc:
+            if not BankAccount.objects.filter(account_number=number).exists():
+                raise AccountCreationError("Bank account could not be created.") from exc
+        else:
+            break
+    else:
+        raise AccountCreationError("Could not allocate a bank account number. Please try again.")
 
-    logger.info(
-        "New account created: account_number=%s user=%s type=%s",
-        account.account_number, user.pk, account_type,
-    )
-
-    # Auto-issue a debit card for the new account
-    try:
-        from cards.services import issue_card
-        issue_card(user=user, account=account)
-    except Exception as exc:
-        logger.error("Card issuance failed for account %s: %s", account.account_number, exc)
-        # Don't block account creation if card issuance fails
-
+    # Card issuance is an existing optional part of account creation.
+    if issue_debit:
+        try:
+            from cards.services import issue_card
+            issue_card(user=user, account=account)
+        except Exception:
+            logger.warning("Card issuance failed for account id=%s", account.pk)
     return account

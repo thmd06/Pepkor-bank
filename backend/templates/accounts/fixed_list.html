@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Fixed deposits | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h3 mb-0">Fixed deposits</h1><a class="btn btn-pepkor" href="{% url 'accounts:fixed_open' %}">Open fixed deposit</a>
+  </div>
+  <p class="text-muted">Current simulated offer {{ rate }}% per year. Deposits remain locked through maturity.</p>
+  <div class="card shadow-sm border-0 table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Deposit</th><th>Principal</th><th>Maturity</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for item in deposits %}
+        <tr><td><a href="{% url 'accounts:fixed' item.pk %}">Account ending {{ item.account.account_number|slice:"-4:" }}</a></td>
+        <td>R {{ item.principal|floatformat:2 }}</td><td>{{ item.matures_on|date:"d M Y" }}</td>
+        <td>{% if item.matured_at %}Paid out{% else %}Locked{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="4" class="p-3 text-muted">You have no fixed deposits.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</main>
+{% endblock %}

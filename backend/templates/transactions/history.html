@@ -1,92 +1,50 @@
 {% extends "base.html" %}
-{% block title %}Transaction History — PepkorBank{% endblock %}
-
+{% block title %}Transaction history | PepkorBank{% endblock %}
 {% block content %}
-<div class="container py-5">
-
-  <!-- Header -->
-  <div class="d-flex align-items-center mb-4">
-    <a href="{% url 'dashboard:home' %}" class="btn btn-sm btn-outline-secondary me-3">
-      <i class="bi bi-arrow-left"></i>
-    </a>
-    <div>
-      <h5 class="fw-bold mb-0" style="color:var(--pepkor-primary);">
-        <i class="bi bi-clock-history me-2"></i>Transaction History
-      </h5>
-      <small class="text-muted">All your transactions</small>
-    </div>
+<main class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h3 mb-0">Transaction history</h1>
+    <a class="btn btn-outline-primary" href="{% url 'transactions:statement' %}{% if form.account.value %}?account={{ form.account.value|urlencode }}{% endif %}">Download statement</a>
   </div>
-
-  <div class="card border-0 shadow-sm" style="border-radius:1rem;">
-    <div class="card-body p-0">
-      {% if transactions %}
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr class="text-muted small text-uppercase">
-              <th class="ps-4 fw-normal border-0 pb-2">Type</th>
-              <th class="fw-normal border-0 pb-2">Description</th>
-              <th class="fw-normal border-0 pb-2">Account</th>
-              <th class="fw-normal border-0 pb-2 text-end">Amount</th>
-              <th class="fw-normal border-0 pb-2 text-end">Balance after</th>
-              <th class="fw-normal border-0 pb-2">Status</th>
-              <th class="pe-4 fw-normal border-0 pb-2">Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for tx in transactions %}
-            <tr>
-              <td class="ps-4">
-                <span class="badge rounded-pill
-                  {% if tx.transaction_type == 'DEPOSIT' %}bg-success
-                  {% elif tx.transaction_type == 'WITHDRAWAL' %}bg-danger
-                  {% elif tx.transaction_type == 'TRANSFER' %}bg-primary
-                  {% elif tx.transaction_type == 'PAYMENT' %}bg-warning text-dark
-                  {% else %}bg-secondary{% endif %}">
-                  {{ tx.get_transaction_type_display }}
-                </span>
-              </td>
-              <td class="small text-muted">
-                {{ tx.description|default:"—"|truncatechars:50 }}
-              </td>
-              <td class="small text-muted font-monospace">
-                {{ tx.account.account_number|slice:":4" }} ****
-                {{ tx.account.account_number|slice:"8:" }}
-              </td>
-              <td class="text-end fw-semibold
-                {% if tx.transaction_type == 'DEPOSIT' %}text-success
-                {% else %}text-danger{% endif %}">
-                {% if tx.transaction_type == 'DEPOSIT' %}+{% else %}-{% endif %}
-                R {{ tx.amount|floatformat:2 }}
-              </td>
-              <td class="text-end small text-muted">
-                R {{ tx.balance_after|floatformat:2 }}
-              </td>
-              <td>
-                <span class="badge
-                  {% if tx.status == 'COMPLETED' %}bg-success
-                  {% elif tx.status == 'PENDING' %}bg-warning text-dark
-                  {% elif tx.status == 'FAILED' %}bg-danger
-                  {% else %}bg-secondary{% endif %}">
-                  {{ tx.get_status_display }}
-                </span>
-              </td>
-              <td class="pe-4 small text-muted">
-                {{ tx.created_at|date:"d M Y, H:i" }}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+  <form class="card shadow-sm border-0 mb-4" method="get">
+    <div class="card-body">
+      {{ form.non_field_errors }}
+      <div class="row g-3">
+      {% for field in form %}<div class="col-12 col-sm-6 col-xl-3">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
       </div>
-      {% else %}
-      <div class="text-center py-5">
-        <i class="bi bi-inbox fs-1 text-muted opacity-50 d-block mb-3"></i>
-        <p class="text-muted mb-0">No transactions yet.</p>
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-pepkor">Apply filters</button>
+        <a class="btn btn-outline-secondary" href="{% url 'transactions:history' %}">Clear</a>
       </div>
-      {% endif %}
     </div>
+  </form>
+  <div class="card shadow-sm border-0 table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th scope="col">Date and reference</th><th scope="col">Account</th><th scope="col">Type and status</th><th scope="col">Amount</th><th scope="col">Balance after</th><th scope="col">Category</th><th scope="col">Receipt</th></tr></thead>
+      <tbody>
+        {% for tx in transactions %}
+          <tr>
+            <td>{{ tx.created_at|date:"d M Y H:i" }}<div class="small text-muted">{{ tx.description }}</div><small class="font-monospace">{{ tx.reference_number }}</small></td>
+            <td>{{ tx.account.name }}<div class="small text-muted">Ending {{ tx.account.account_number|slice:"-4:" }}</div></td>
+            <td>{{ tx.get_transaction_type_display }}<div class="small text-muted">{{ tx.get_status_display }}</div></td>
+            <td class="text-nowrap {% if tx.direction == "Credit" %}text-success{% elif tx.direction == "Debit" %}text-danger{% endif %}">
+              {% if tx.direction == "Credit" %}+{% elif tx.direction == "Debit" %}−{% endif %}R {{ tx.amount|floatformat:2 }}
+              <div class="small">{{ tx.direction }}</div>
+            </td>
+            <td class="text-nowrap">R {{ tx.balance_after|floatformat:2 }}</td>
+            <td><a href="{% url 'transactions:category' tx.reference_number %}">{% if tx.label.category %}{{ tx.label.category }}{% else %}{{ tx.label.built_in|default:"Categorize" }}{% endif %}</a></td>
+            <td>{% if tx.can_download_receipt %}<a href="{% url 'transactions:receipt' tx.reference_number %}">PDF</a>{% endif %}</td>
+          </tr>
+        {% empty %}<tr><td colspan="7" class="p-3 text-muted">No transactions match these filters.</td></tr>{% endfor %}
+      </tbody>
+    </table>
   </div>
-
-</div>
+  {% if page.paginator.num_pages > 1 %}
+    <nav class="d-flex gap-3 mt-3 align-items-center" aria-label="Transaction pages">
+      {% if page.has_previous %}<a href="?{% if parameters %}{{ parameters }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?{% if parameters %}{{ parameters }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+</main>
 {% endblock %}
