@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4" style="max-width:42rem">
+  {% if admin_payment %}
+    <a class="btn btn-sm btn-outline-secondary mb-3" href="{% url 'admin:cards_cardpayment_change' admin_payment.pk %}">Back to payment review</a>
+  {% elif card %}
+    <a class="btn btn-sm btn-outline-secondary mb-3" href="{% url 'cards:detail' card.pk %}">Back to card</a>
+  {% else %}<a class="btn btn-sm btn-outline-secondary mb-3" href="{% url 'cards:list' %}">My Cards</a>{% endif %}
+  <section class="card card-body border-0 shadow-sm p-4">
+    <h1 class="h4">{{ title }}</h1>
+    {% if card %}<p class="small text-muted">{{ card.label }} · {{ card.masked_pan }}</p>{% endif %}
+    {% if note %}<p>{{ note }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+      {% for field in form.visible_fields %}
+        <div class="mb-3">
+          {% if field.field.widget.input_type == "checkbox" %}
+            <div class="form-check form-switch">{{ field }} {{ field.label_tag }}</div>
+          {% else %}{{ field.label_tag }}{{ field }}{% endif %}
+          {{ field.errors }}
+          {% if field.help_text %}<small class="text-muted">{{ field.help_text }}</small>{% endif %}
+        </div>
+      {% endfor %}
+      <button class="btn w-100 {% if destructive %}btn-danger{% else %}btn-pepkor{% endif %}">{{ submit }}</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

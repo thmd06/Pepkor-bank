@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Physical card tracking | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4" style="max-width:44rem">
+  <a class="btn btn-sm btn-outline-secondary mb-3" href="{% url 'cards:detail' card.pk %}">Back to card</a>
+  <section class="card card-body border-0 shadow-sm p-4">
+    <h1 class="h4">Physical card tracking</h1>
+    <dl><dt>Current status</dt><dd>{{ card.display_status }}</dd><dt>Simulated delivery</dt><dd>{{ card.get_delivery_zone_display|default:"Legacy card issuance" }}</dd></dl>
+    {% if not card.has_expired %}
+      {% if card.status == "DELIVERED" %}
+        <form method="post" action="{% url 'cards:acknowledge' card.pk %}">{% csrf_token %}<button class="btn btn-outline-primary">Confirm delivery</button></form>
+      {% elif card.status == "INACTIVE" %}
+        <a class="btn btn-pepkor align-self-start" href="{% url 'cards:activate' card.pk %}">Activate card</a>
+      {% endif %}
+    {% endif %}
+    <h2 class="h5 mt-4">Activity</h2>
+    <div class="list-group list-group-flush">
+    {% for event in events %}<div class="list-group-item px-0 d-flex justify-content-between gap-2"><span>{{ event.label }}</span><time>{{ event.created_at|date:"d M Y H:i" }}</time></div>
+    {% empty %}<p class="text-muted">No tracking events have been recorded.</p>{% endfor %}
+    </div>
+  </section>
+</main>
+{% endblock %}

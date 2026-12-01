@@ -133,6 +133,7 @@
         <a href="{% url 'accounts:list' %}" class="btn btn-sm btn-outline-light">Accounts</a>
         <a href="{% url 'banking:beneficiaries' %}" class="btn btn-sm btn-outline-light">Beneficiaries</a>
         <a href="{% url 'banking:payments' %}" class="btn btn-sm btn-outline-light">Payments</a>
+        <a href="{% url 'cards:list' %}" class="btn btn-sm btn-outline-light">My Cards</a>
         <a href="{% url 'transactions:history' %}" class="btn btn-sm btn-outline-light">History</a>
         <a href="{% url 'users:security' %}" class="btn btn-sm btn-outline-light">Security</a>
         {% if user.is_staff and perms.users.view_securityevent %}

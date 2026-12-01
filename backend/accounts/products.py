@@ -46,8 +46,7 @@ def open_account(*, user, kind, name, key, address=None):
         if existing.account_type != kind:
             raise TransactionError("This form already opened an account.")
         return existing
-    account = create_account(user=user, account_type=kind, display_name=name,
-                             issue_debit=kind == AT.CHEQUE, opening_key=opening_key)
+    account = create_account(user=user, account_type=kind, display_name=name, opening_key=opening_key)
     audit("bank_account_opened", user=user, address=address)
     return account
 
@@ -66,15 +65,17 @@ def _mark_closed(account):
     account.status = BankAccount.AccountStatus.CLOSED
     account.closed_at = timezone.now()
     account.save(update_fields=["status", "closed_at", "updated_at"])
-    from cards.models import Card
-    # Close the existing accessibility path of any active debit card.
-    account.cards.filter(status=Card.CardStatus.ACTIVE).update(status=Card.CardStatus.BLOCKED)
+    if not account.is_restricted:
+        from cards.services import freeze_for_account_closure
+        freeze_for_account_closure(account)
 
 
 def close_account(*, user, pk, pin, address):
     proof = pin_proof(user, pin, address)
     with transaction.atomic():
         user = lock_holder(user, proof)
+        # Card operations take card locks before locking the funding account.
+        list(user.cards.select_for_update().filter(account_id=pk).order_by("pk").values_list("pk", flat=True))
         account = user.bank_accounts.select_for_update().filter(pk=pk).first()
         if not account or account.is_restricted or account.status == BankAccount.AccountStatus.CLOSED:
             raise TransactionError("Use the relevant account or savings product closure page.")
@@ -105,7 +106,7 @@ def save_goal(*, user, name, target, target_date=None, key=None, pk=None):
             if (existing.name, existing.target, existing.target_date) != (name, target, target_date):
                 raise TransactionError("This form already created a different goal.")
             return existing
-        account = create_account(user=user, account_type=AT.GOAL, display_name=name, issue_debit=False)
+        account = create_account(user=user, account_type=AT.GOAL, display_name=name)
         return SavingsGoal.objects.create(account=account, name=name, target=target, target_date=target_date,
                                           opening_key=opening_key)
     goal = _goal(user, pk)
@@ -187,7 +188,7 @@ def open_fixed_deposit(*, user, source_id, amount, months, key, pin, address):
             return existing
         source = _owned_funding_account(user, source_id)
         opened = timezone.localdate()
-        account = create_account(user=user, account_type=AT.FIXED, issue_debit=False)
+        account = create_account(user=user, account_type=AT.FIXED)
         deposit = FixedDeposit(
             account=account, payout_account=source, principal=amount, term_months=months,
             annual_rate=configured_rate(settings.FIXED_ANNUAL_RATE), opened_on=opened,

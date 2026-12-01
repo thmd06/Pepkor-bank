@@ -1,13 +1,9 @@
 """Bank account creation and account number allocation."""
-import logging
 from secrets import randbelow
 
 from django.db import IntegrityError, transaction
 
 from .models import BankAccount
-
-logger = logging.getLogger(__name__)
-
 
 class AccountCreationError(Exception):
     """An account could not be created."""
@@ -18,7 +14,7 @@ def _generate_account_number() -> str:
 
 
 @transaction.atomic
-def create_account(*, user, account_type=BankAccount.AccountType.CHEQUE, display_name="", issue_debit=True,
+def create_account(*, user, account_type=BankAccount.AccountType.CHEQUE, display_name="",
                    opening_key=None):
     for _ in range(10):
         number = _generate_account_number()
@@ -36,11 +32,4 @@ def create_account(*, user, account_type=BankAccount.AccountType.CHEQUE, display
     else:
         raise AccountCreationError("Could not allocate a bank account number. Please try again.")
 
-    # Card issuance is an existing optional part of account creation.
-    if issue_debit:
-        try:
-            from cards.services import issue_card
-            issue_card(user=user, account=account)
-        except Exception:
-            logger.warning("Card issuance failed for account id=%s", account.pk)
     return account

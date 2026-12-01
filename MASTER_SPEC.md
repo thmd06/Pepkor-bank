@@ -70,14 +70,13 @@ The banking services use the existing atomic ledger for scheduled executions, pr
 
 ## Phase 3 — Card management
 
-- Virtual cards.
-- Card freezing and unfreezing.
-- Card cancellation.
-- Card PIN management.
-- Spending limits.
-- Card transaction history.
-- Online payment controls.
-- Simulated card authorization.
+- Virtual and simulated physical debit card issuance, delivery, activation, freeze, suspension, cancellation and renewal.
+- Masked fictional identifiers, PIN-authorized reveal, and separate physical card PIN verification.
+- Decimal spending limits and channel controls using South African daily and monthly windows.
+- Owner-authorized fictional merchant payments with atomic immediate capture in the existing ledger.
+- Permission-scoped staff refunds and full reversals through immutable compensating credits.
+- Owner-scoped card history, account and PDF statements, dashboard summaries and read-only staff audits.
+- Idempotent card expiry processing via a Django management command.
 
 ## Phase 4 — Loans and credit
 

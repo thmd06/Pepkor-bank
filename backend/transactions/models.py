@@ -14,6 +14,8 @@ class Transaction(models.Model):
         FEE        = "FEE",        "Fee"
         REVERSAL   = "REVERSAL",   "Reversal"
         INTEREST = "INTEREST", "Interest"
+        CARD_PAYMENT = "CARD_PAYMENT", "Card payment"
+        CARD_REFUND = "CARD_REFUND", "Card refund"
 
     class TransactionStatus(models.TextChoices):
         PENDING   = "PENDING",   "Pending"
@@ -82,10 +84,12 @@ class Transaction(models.Model):
 
     @property
     def direction(self):
-        if self.transaction_type in (self.TransactionType.DEPOSIT, self.TransactionType.INTEREST):
+        if self.transaction_type in (self.TransactionType.DEPOSIT, self.TransactionType.INTEREST,
+                                     self.TransactionType.CARD_REFUND):
             return "Credit"
         if self.transaction_type in (self.TransactionType.WITHDRAWAL, self.TransactionType.TRANSFER,
-                                     self.TransactionType.PAYMENT, self.TransactionType.FEE):
+                                     self.TransactionType.PAYMENT, self.TransactionType.FEE,
+                                     self.TransactionType.CARD_PAYMENT):
             return "Debit"
         if self.balance_before is not None and self.balance_before != self.balance_after:
             return "Credit" if self.balance_after > self.balance_before else "Debit"

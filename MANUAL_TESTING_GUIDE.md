@@ -26,3 +26,15 @@ $env:PEPKORBANK_DEBUG = 'true'
 6. Attempt to close an account with funds or a pending payment. Clear the obligation and check that a zero-balance account can close while its history stays accessible.
 
 The command and service examples are in the [Banking services guide](BANKING_SERVICES_GUIDE.md).
+
+## Cards
+
+1. Set `PEPKORBANK_CARD_SIMULATOR=true` in the local PowerShell process before starting Django. Use a verified synthetic customer with a transaction PIN and an eligible funded account.
+2. Open **My Cards** and create a virtual card. Confirm the masked card is active, then reveal the demo identifier from **Card security** using the transaction PIN. Return to the card and confirm the masked view is restored.
+3. Simulate an online R25 purchase with a fictional merchant. Match the ledger reference to account history and download a statement. Repeat with international payments disabled and confirm the decline leaves the balance unchanged.
+4. Freeze the card, try a new simulated payment and check that only the card is blocked. Unfreeze it with the transaction PIN. Test a low daily cap and verify the remaining amount and progress on the card details page.
+5. Request a physical card. Advance delivery through each simulated step using authorized Django admin access. Confirm delivery, activate it, set a physical card PIN and try point-of-sale or ATM payments after enabling the relevant control.
+6. As authorized staff, issue a partial refund and then refund the remaining captured amount. Confirm all entries retain unique ledger references and the original transaction stays in history. Try one extra refund and confirm it is rejected.
+7. Replace or cancel a test card and check that it can no longer authorize purchases. To record expired cards, use `& .\venv_new\Scripts\python.exe manage.py process_expired_cards` from `backend`. Run the command twice to confirm it can be repeated safely.
+
+See the [Card management guide](CARD_MANAGEMENT_GUIDE.md) and [Card simulator guide](CARD_SIMULATOR_GUIDE.md) for configuration, exact permissions and sample balances.

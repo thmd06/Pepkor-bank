@@ -1,246 +1,69 @@
 {% extends "base.html" %}
-{% block title %}Card ****{{ card.last_four_digits }} — PepkorBank{% endblock %}
-
+{% block title %}{{ card.label }} | PepkorBank{% endblock %}
 {% block content %}
-<div class="container py-5" style="max-width: 680px;">
-
-  <!-- Header -->
-  <div class="d-flex align-items-center mb-4">
-    <a href="{% url 'cards:list' %}" class="btn btn-sm btn-outline-secondary me-3">
-      <i class="bi bi-arrow-left"></i>
-    </a>
-    <div>
-      <h5 class="fw-bold mb-0" style="color:var(--pepkor-primary);">
-        <i class="bi bi-credit-card-2-front me-2"></i>Card Details
-      </h5>
-      <small class="text-muted">{{ card.get_card_type_display }} — {{ card.get_card_network_display }}</small>
+{% load l10n %}
+<main class="container py-4">
+  <a class="btn btn-sm btn-outline-secondary mb-3" href="{% url 'cards:list' %}">My Cards</a>
+  <div class="row g-4">
+    <div class="col-lg-5">
+      {% include "cards/art.html" %}
+    </div>
+    <div class="col-lg-7">
+      <section class="card card-body border-0 shadow-sm h-100">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <h1 class="h4 text-break">{{ card.label }}</h1><span class="badge text-bg-light">{{ card.display_status }}</span>
+        </div>
+        <p>Linked account <a href="{% url 'accounts:detail' card.account_id %}">{{ card.account.name }}</a> · {{ card.account.account_number|slice:"-4:" }}</p>
+        <div class="d-flex gap-2 flex-wrap">
+          {% if card.form_factor == "PHYSICAL" %}<a class="btn btn-outline-primary" href="{% url 'cards:tracking' card.pk %}">Delivery tracking</a>{% endif %}
+          {% if card.security_available %}
+            <a class="btn btn-outline-primary" href="{% url 'cards:security' card.pk %}">Card security</a>
+            <a class="btn btn-outline-primary" href="{% url 'cards:limits' card.pk %}">Spending limits</a>
+            <a class="btn btn-outline-primary" href="{% url 'cards:controls' card.pk %}">Payment controls</a>
+            {% if card.form_factor == "PHYSICAL" %}<a class="btn btn-outline-primary" href="{% url 'cards:set_pin' card.pk %}">Set or reset card PIN</a>{% endif %}
+          {% endif %}
+          {% if not card.has_expired %}
+            {% if card.status == "ACTIVE" %}
+              <form method="post" action="{% url 'cards:block' card.pk %}">{% csrf_token %}<button class="btn btn-outline-danger">Freeze card</button></form>
+            {% elif card.status == "BLOCKED" %}<a class="btn btn-outline-primary" href="{% url 'cards:unblock' card.pk %}">Unfreeze card</a>
+            {% elif card.status == "INACTIVE" or card.status == "DELIVERED" %}<a class="btn btn-pepkor" href="{% url 'cards:activate' card.pk %}">Activate card</a>{% endif %}
+          {% endif %}
+          {% if card.status != "REPLACED" and card.status != "CANCELLED" %}
+            <a class="btn btn-outline-secondary" href="{% url 'cards:replace' card.pk %}">{% if card.display_status == "Expired" %}Renew card{% else %}Replace card{% endif %}</a>
+            <a class="btn btn-outline-danger" href="{% url 'cards:cancel' card.pk %}">Cancel card</a>
+          {% endif %}
+          {% if simulator %}<a class="btn btn-pepkor" href="{% url 'cards:simulate' card.pk %}">Simulate payment</a>{% endif %}
+          <a class="btn btn-outline-secondary" href="{% url 'cards:history' %}?card={{ card.pk }}">Card history</a>
+        </div>
+      </section>
     </div>
   </div>
-
-  <!-- Card visual -->
-  <div class="mb-4 text-white position-relative p-4"
-       style="background: linear-gradient(135deg,
-         {% if card.status == 'BLOCKED' %}#6c757d, #495057
-         {% elif card.status == 'INACTIVE' %}#495057, #343a40
-         {% else %}var(--pepkor-dark), var(--pepkor-primary){% endif %});
-         border-radius: 1.25rem; min-height: 180px;">
-
-    <!-- Network -->
-    <div class="position-absolute top-0 end-0 p-3">
-      {% if card.card_network == 'VISA' %}
-        <span class="fw-bold fs-5 fst-italic">VISA</span>
-      {% else %}
-        <span class="fw-bold fs-6">MC</span>
-      {% endif %}
-    </div>
-
-    <!-- Status -->
-    <div class="mb-3">
-      <span class="badge
-        {% if card.status == 'ACTIVE' %}bg-success
-        {% elif card.status == 'BLOCKED' %}bg-danger
-        {% elif card.status == 'INACTIVE' %}bg-warning text-dark
-        {% else %}bg-secondary{% endif %}">
-        {{ card.get_status_display }}
-      </span>
-    </div>
-
-    <!-- PAN -->
-    <div class="font-monospace fs-4 fw-bold mb-3 letter-spacing-1">
-      {{ card.masked_pan }}
-    </div>
-
-    <!-- Bottom row -->
-    <div class="d-flex justify-content-between align-items-end">
-      <div>
-        <div class="opacity-50" style="font-size:0.65rem; text-transform:uppercase; letter-spacing:1px;">Account</div>
-        <small class="opacity-75 font-monospace">
-          {{ card.account.account_number|slice:":4" }} **** {{ card.account.account_number|slice:"-4:" }}
-        </small>
-      </div>
-      <div class="text-end">
-        <div class="opacity-50" style="font-size:0.65rem; text-transform:uppercase; letter-spacing:1px;">Expires</div>
-        <small class="opacity-75">{{ card.expiry_month|stringformat:"02d" }}/{{ card.expiry_year }}</small>
-      </div>
-    </div>
-  </div>
-
-  <!-- Activate (only if INACTIVE) -->
-  {% if card.status == 'INACTIVE' %}
-  <div class="card border-0 shadow-sm mb-3" style="border-radius:1rem;">
-    <div class="card-body p-4 d-flex align-items-center justify-content-between">
-      <div>
-        <p class="fw-semibold mb-0">Activate Card</p>
-        <small class="text-muted">Your card is inactive. Activate it to start using it.</small>
-      </div>
-      <form method="post" action="{% url 'cards:activate' card_pk=card.pk %}">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-success btn-sm px-4">
-          <i class="bi bi-check-circle me-1"></i>Activate
-        </button>
-      </form>
-    </div>
-  </div>
-  {% endif %}
-
-  <!-- Settings toggles -->
-  <div class="card border-0 shadow-sm mb-3" style="border-radius:1rem;">
-    <div class="card-body p-0">
-
-      <div class="px-4 pt-3 pb-2">
-        <p class="fw-semibold mb-0" style="color:var(--pepkor-primary);">Card Settings</p>
-        <small class="text-muted">Changes take effect immediately</small>
-      </div>
-      <hr class="my-0">
-
-      <!-- Contactless -->
-      <div class="d-flex align-items-center justify-content-between px-4 py-3 border-bottom">
-        <div class="d-flex align-items-center gap-3">
-          <i class="bi bi-wifi fs-5" style="color:var(--pepkor-secondary);"></i>
-          <div>
-            <p class="mb-0 fw-semibold small">Contactless Payments</p>
-            <small class="text-muted">Tap-to-pay at terminals</small>
-          </div>
-        </div>
-        <form method="post" action="{% url 'cards:toggle_contactless' card_pk=card.pk %}">
-          {% csrf_token %}
-          <button type="submit"
-                  class="btn btn-sm {% if card.contactless_enabled %}btn-success{% else %}btn-outline-secondary{% endif %}"
-                  style="width:70px;">
-            {% if card.contactless_enabled %}On{% else %}Off{% endif %}
-          </button>
-        </form>
-      </div>
-
-      <!-- Online -->
-      <div class="d-flex align-items-center justify-content-between px-4 py-3 border-bottom">
-        <div class="d-flex align-items-center gap-3">
-          <i class="bi bi-globe fs-5" style="color:var(--pepkor-secondary);"></i>
-          <div>
-            <p class="mb-0 fw-semibold small">Online Transactions</p>
-            <small class="text-muted">E-commerce and online payments</small>
-          </div>
-        </div>
-        <form method="post" action="{% url 'cards:toggle_online' card_pk=card.pk %}">
-          {% csrf_token %}
-          <button type="submit"
-                  class="btn btn-sm {% if card.online_transactions_enabled %}btn-success{% else %}btn-outline-secondary{% endif %}"
-                  style="width:70px;">
-            {% if card.online_transactions_enabled %}On{% else %}Off{% endif %}
-          </button>
-        </form>
-      </div>
-
-      <!-- International -->
-      <div class="d-flex align-items-center justify-content-between px-4 py-3">
-        <div class="d-flex align-items-center gap-3">
-          <i class="bi bi-airplane fs-5" style="color:var(--pepkor-secondary);"></i>
-          <div>
-            <p class="mb-0 fw-semibold small">International Transactions</p>
-            <small class="text-muted">Payments outside South Africa</small>
-          </div>
-        </div>
-        <form method="post" action="{% url 'cards:toggle_international' card_pk=card.pk %}">
-          {% csrf_token %}
-          <button type="submit"
-                  class="btn btn-sm {% if card.international_enabled %}btn-success{% else %}btn-outline-secondary{% endif %}"
-                  style="width:70px;">
-            {% if card.international_enabled %}On{% else %}Off{% endif %}
-          </button>
-        </form>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- PIN + Block/Unblock -->
-  <div class="card border-0 shadow-sm mb-3" style="border-radius:1rem;">
-    <div class="card-body p-0">
-
-      <div class="px-4 pt-3 pb-2">
-        <p class="fw-semibold mb-0" style="color:var(--pepkor-primary);">Security</p>
-      </div>
-      <hr class="my-0">
-
-      <!-- Set PIN -->
-      <div class="d-flex align-items-center justify-content-between px-4 py-3 border-bottom">
-        <div class="d-flex align-items-center gap-3">
-          <i class="bi bi-lock fs-5" style="color:var(--pepkor-secondary);"></i>
-          <div>
-            <p class="mb-0 fw-semibold small">Card PIN</p>
-            <small class="text-muted">
-              {% if card.pin_hash %}Change your 4-digit PIN{% else %}Set a PIN to use your card{% endif %}
-            </small>
-          </div>
-        </div>
-        <a href="{% url 'cards:set_pin' card_pk=card.pk %}"
-           class="btn btn-sm btn-outline-primary" style="width:70px;">
-          {% if card.pin_hash %}Change{% else %}Set{% endif %}
-        </a>
-      </div>
-
-      <!-- Block / Unblock -->
-      <div class="d-flex align-items-center justify-content-between px-4 py-3">
-        <div class="d-flex align-items-center gap-3">
-          <i class="bi bi-shield-exclamation fs-5"
-             style="color:{% if card.status == 'BLOCKED' %}var(--bs-danger){% else %}var(--pepkor-secondary){% endif %};"></i>
-          <div>
-            <p class="mb-0 fw-semibold small">
-              {% if card.status == 'BLOCKED' %}Unblock Card{% else %}Block Card{% endif %}
-            </p>
-            <small class="text-muted">
-              {% if card.status == 'BLOCKED' %}
-                Card is frozen — unblock to resume use
-              {% else %}
-                Temporarily freeze all card activity
+  <div class="row g-4 mt-1">
+    <section class="col-lg-8"><div class="card card-body border-0 shadow-sm h-100">
+      <h2 class="h5">Spending limits</h2>
+      <div class="table-responsive">
+      <table class="table align-middle mb-0"><thead><tr><th>Limit</th><th>Configured</th><th>Used</th><th>Remaining</th></tr></thead><tbody>
+        {% for row in usage %}
+          <tr><th scope="row">{{ row.name }}<small class="text-muted fw-normal d-block">{{ row.period }}</small></th>
+            <td>{% if row.limit is not None %}R {{ row.limit|floatformat:2 }}{% else %}Optional cap off{% endif %}</td>
+            <td>R {{ row.used|floatformat:2 }}
+              {% if row.limit and row.period != "Each authorization" %}
+              <progress class="w-100 d-block" aria-label="{{ row.name }} used" max="{{ row.limit|unlocalize }}" value="{{ row.used|unlocalize }}"></progress>
               {% endif %}
-            </small>
-          </div>
-        </div>
-        {% if card.status == 'ACTIVE' %}
-        <form method="post" action="{% url 'cards:block' card_pk=card.pk %}">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-sm btn-danger" style="width:70px;">Block</button>
-        </form>
-        {% elif card.status == 'BLOCKED' %}
-        <form method="post" action="{% url 'cards:unblock' card_pk=card.pk %}">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-sm btn-success" style="width:70px;">Unblock</button>
-        </form>
-        {% endif %}
+            </td><td>{% if row.remaining is not None %}R {{ row.remaining|floatformat:2 }}{% else %}—{% endif %}</td></tr>
+        {% endfor %}
+      </tbody></table>
       </div>
-
-    </div>
+    </div></section>
+    <section class="col-lg-4"><div class="card card-body border-0 shadow-sm h-100">
+      <h2 class="h5">Payment controls</h2>
+      {% for label, enabled in controls %}<div class="d-flex justify-content-between border-bottom py-2"><span>{{ label }}</span><strong>{{ enabled|yesno:"On,Off" }}</strong></div>{% endfor %}
+    </div></section>
   </div>
-
-  <!-- Card metadata -->
-  <div class="card border-0 shadow-sm" style="border-radius:1rem;">
-    <div class="card-body px-4 py-3">
-      <p class="fw-semibold mb-3" style="color:var(--pepkor-primary);">Card Info</p>
-      <div class="row g-2 small text-muted">
-        <div class="col-6">
-          <span class="d-block fw-semibold text-dark">Issued</span>
-          {{ card.issued_at|date:"d M Y" }}
-        </div>
-        {% if card.activated_at %}
-        <div class="col-6">
-          <span class="d-block fw-semibold text-dark">Activated</span>
-          {{ card.activated_at|date:"d M Y" }}
-        </div>
-        {% endif %}
-        {% if card.last_used_at %}
-        <div class="col-6">
-          <span class="d-block fw-semibold text-dark">Last Used</span>
-          {{ card.last_used_at|date:"d M Y, H:i" }}
-        </div>
-        {% endif %}
-        <div class="col-6">
-          <span class="d-block fw-semibold text-dark">Network</span>
-          {{ card.get_card_network_display }}
-        </div>
-      </div>
-    </div>
-  </div>
-
-</div>
+  <section class="card card-body border-0 shadow-sm mt-4">
+    <h2 class="h5">Recent card activity</h2>
+    {% for event in events %}<div class="d-flex justify-content-between py-2 border-bottom"><span>{{ event.label }}</span><time>{{ event.created_at|date:"d M Y H:i" }}</time></div>
+    {% empty %}<p class="text-muted mb-0">No recorded card activity.</p>{% endfor %}
+  </section>
+</main>
 {% endblock %}

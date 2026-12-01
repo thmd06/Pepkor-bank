@@ -66,23 +66,24 @@ def _notify(tx):
             sleep(delay)
 
 
-def _entry(account, *, amount, change, kind, description, other=None, loan=None):
+def _entry(account, *, amount, change, kind, description, other=None, loan=None, card=None):
     before = account.balance
     account.balance += change
     if not 0 <= account.balance <= MAX_BALANCE:
         raise TransactionError("The resulting balance is outside the supported range.")
     account.save(update_fields=["balance", "updated_at"])
     return Transaction.objects.create(
-        account=account, recipient_account=other, related_loan=loan,
+        account=account, recipient_account=other, related_loan=loan, related_card=card,
         transaction_type=kind, status=Transaction.TransactionStatus.COMPLETED, amount=amount,
         description=description, balance_before=before, balance_after=account.balance,
     )
 
 
-def _post(*, actor, key, account_id, owner_id, kind, amount, description, recipient="", loan=None, product=""):
+def _post(*, actor, key, account_id, owner_id, kind, amount, description, recipient="", loan=None, product="", card=None):
     """Post inside an atomic block after taking the actor (and optional loan) lock."""
     fingerprint = hashlib.sha256(json.dumps(
-        [kind, account_id, recipient, str(amount), description, loan.pk if loan else None] + ([product] if product else []),
+        [kind, account_id, recipient, str(amount), description, loan.pk if loan else None]
+        + ([product] if product else []) + ([card.pk] if card else []),
         ensure_ascii=False, separators=(",", ":"),
     ).encode()).hexdigest()
     existing = FinancialOperation.objects.filter(actor=actor, idempotency_key=key).select_related("entry").first()
@@ -124,17 +125,17 @@ def _post(*, actor, key, account_id, owner_id, kind, amount, description, recipi
                  target.account_type if target and target.is_restricted else False if target else None)
         if expected.get(product) != types:
             raise TransactionError("This savings product operation is invalid.")
-    credit = kind in (Types.DEPOSIT, Types.INTEREST)
+    credit = kind in (Types.DEPOSIT, Types.INTEREST, Types.CARD_REFUND)
     if not credit:
         if source.balance < amount:
             raise TransactionError(f"Insufficient funds. Available balance is R {source.balance:,.2f}.")
-        if product not in {"goal_close", "fixed_payout"}:
+        if kind != Types.CARD_PAYMENT and product not in {"goal_close", "fixed_payout"}:
             _check_daily_limit(source, amount)
 
     entry = _entry(
         source, amount=amount, change=amount if credit else -amount, kind=kind,
         description=description or (f"Transfer to {recipient}" if target else Types(kind).label),
-        other=target, loan=loan,
+        other=target, loan=loan, card=card,
     )
     counter = None
     if target:
@@ -264,3 +265,16 @@ def post_authorized(*, actor, key, source, kind, amount, description, target=Non
     return _post(actor=actor, key=key, account_id=source.pk, owner_id=actor.pk, kind=kind,
                  amount=_validated_amount(amount), description=description,
                  recipient=target.account_number if target else "", product=product)
+
+
+def post_card_entry(*, actor, card, key, kind, amount, description):
+    """Post a simulated card decision after its service has locked the card."""
+    if not connection.in_atomic_block or kind not in (Types.CARD_PAYMENT, Types.CARD_REFUND):
+        raise TransactionError("Invalid card posting.")
+    if kind == Types.CARD_PAYMENT and (actor.pk != card.user_id or not actor.contacts_verified):
+        raise TransactionError("Card payment authorization is required.")
+    if kind == Types.CARD_REFUND and (not actor.is_active or not actor.is_staff
+                                     or not actor.has_perm("cards.refund_card_payment")):
+        raise TransactionError("Card refund authorization is required.")
+    return _post(actor=actor, key=key, account_id=card.account_id, owner_id=card.user_id,
+                 kind=kind, amount=_validated_amount(amount), description=description, card=card)

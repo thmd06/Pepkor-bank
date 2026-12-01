@@ -2,6 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from accounts.models import BankAccount, SavingsGoal
 from banking.models import PaymentMandate
+from cards.reporting import customer_summary
 from transactions.models import Transaction
 
 
@@ -29,6 +30,7 @@ def dashboard_view(request):
         "accounts": accounts,
         "recent_transactions": recent_transactions,
         "unread_notifications": unread_notifications,
+        "card_summary": customer_summary(request.user),
         "quick_actions": quick_actions,
         "upcoming": request.user.payment_mandates.filter(
             status=PaymentMandate.Status.PENDING,

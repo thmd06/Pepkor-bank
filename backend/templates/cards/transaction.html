@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Card transaction | PepkorBank{% endblock %}
+{% block content %}
+<main class="container py-4" style="max-width:48rem">
+  <a class="btn btn-sm btn-outline-secondary mb-3" href="{% url 'cards:history' %}">Card history</a>
+  <section class="card card-body border-0 shadow-sm p-4">
+    <h1 class="h4">{{ payment.merchant }}</h1>
+    <p class="text-muted">{{ payment.get_category_display }} · {{ payment.created_at|date:"d M Y H:i" }}</p>
+    <dl class="row">
+      <dt class="col-sm-4">Amount</dt><dd class="col-sm-8">{% if payment.amount is not None %}{{ payment.currency }} {{ payment.amount|floatformat:2 }}{% else %}Unavailable{% endif %}</dd>
+      <dt class="col-sm-4">Status</dt><dd class="col-sm-8">{{ payment.get_status_display }}{% if payment.decline_reason %} · {{ payment.get_decline_reason_display }}{% endif %}</dd>
+      <dt class="col-sm-4">Card</dt><dd class="col-sm-8">{{ payment.card.masked_pan }}</dd>
+      <dt class="col-sm-4">Channel</dt><dd class="col-sm-8">{{ payment.get_channel_display }} · {{ payment.international|yesno:"International,Domestic" }}</dd>
+      <dt class="col-sm-4">Card transaction reference</dt><dd class="col-sm-8 text-break">{{ payment.reference }}</dd>
+      <dt class="col-sm-4">Merchant reference</dt><dd class="col-sm-8 text-break">{{ payment.merchant_reference }}</dd>
+      {% if payment.entry %}<dt class="col-sm-4">Ledger reference</dt><dd class="col-sm-8 text-break">{{ payment.entry.reference_number }}</dd>{% endif %}
+    </dl>
+    {% if refunded %}
+    <h2 class="h5">Refunds · R {{ refunded|floatformat:2 }}</h2>
+    <ul class="list-group list-group-flush">
+      {% for refund in payment.refunds.all %}
+        <li class="list-group-item px-0">R {{ refund.amount|floatformat:2 }} · {{ refund.get_reason_display }} · {{ refund.created_at|date:"d M Y H:i" }}<small class="d-block text-break">{{ refund.entry.reference_number }}</small></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

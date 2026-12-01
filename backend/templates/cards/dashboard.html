@@ -1,0 +1,21 @@
+<section class="card card-body border-0 shadow-sm">
+  <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+    <h2 class="h5 mb-0">Card activity</h2><a href="{% url 'cards:list' %}">My Cards</a>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6"><span class="text-muted d-block">Active cards</span><strong>{{ card_summary.active }}</strong></div>
+    <div class="col-sm-6"><span class="text-muted d-block">Purchases this month</span><strong>R {{ card_summary.spent|floatformat:2 }}</strong></div>
+  </div>
+  {% if card_summary.frozen or card_summary.expired %}
+    <div class="alert alert-warning py-2">{% if card_summary.frozen %}Frozen or suspended cards {{ card_summary.frozen }}{% endif %}{% if card_summary.frozen and card_summary.expired %} · {% endif %}{% if card_summary.expired %}Expired cards {{ card_summary.expired }}{% endif %}</div>
+  {% endif %}
+  <div class="list-group list-group-flush">
+    {% for payment in card_summary.recent %}
+      <a class="list-group-item list-group-item-action px-0 d-flex justify-content-between flex-wrap gap-2"
+         href="{% url 'cards:transaction' payment.reference %}">
+        <span>{{ payment.merchant }}<small class="text-muted d-block">{{ payment.card.masked_pan }}</small></span>
+        <span>{{ payment.get_status_display }}{% if payment.amount %} · {{ payment.currency }} {{ payment.amount|floatformat:2 }}{% endif %}</span>
+      </a>
+    {% empty %}<p class="text-muted mb-0">No recent card transactions.</p>{% endfor %}
+  </div>
+</section>

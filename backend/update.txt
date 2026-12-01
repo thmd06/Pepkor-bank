@@ -1,3 +1,4 @@
+# Phase 3 uses the existing environment. The prior upgrade pins follow.
 charset-normalizer==3.5.3
 phonenumbers==9.0.44
 reportlab==5.1.2

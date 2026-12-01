@@ -1,0 +1,15 @@
+<section class="rounded-4 p-4 text-white position-relative overflow-hidden h-100"
+         style="background:linear-gradient(135deg,#001a33,#003366 55%,#146ab0);min-height:13rem">
+  <div class="d-flex justify-content-between gap-2">
+    <strong class="h5">Pepkor<span style="color:#ff934f">Bank</span></strong>
+    <span class="small">{{ card.get_form_factor_display }}</span>
+  </div>
+  <div class="mt-4 mb-3 d-flex align-items-center gap-3">
+    <span aria-hidden="true" class="rounded-2 border" style="width:2.2rem;height:1.65rem;background:linear-gradient(135deg,#f0d99d,#a67c40)"></span>
+    <span class="font-monospace fs-5">{{ card.masked_pan }}</span>
+  </div>
+  <div class="d-flex justify-content-between align-items-end gap-3">
+    <div class="text-break"><span class="small text-white-50 d-block">Cardholder</span>{{ card.user.get_full_name|default:"Account holder" }}</div>
+    <div class="text-end"><span class="small text-white-50 d-block">Expires</span>{{ card.expiry_month|stringformat:"02d" }}/{{ card.expiry_year }}</div>
+  </div>
+</section>

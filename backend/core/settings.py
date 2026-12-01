@@ -55,6 +55,10 @@ SMS_DAILY_PHONE = config('PEPKORBANK_SMS_DAILY_PHONE', default=6, cast=int)
 SMS_DAILY_ACCOUNT = config('PEPKORBANK_SMS_DAILY_ACCOUNT', default=12, cast=int)
 SAVINGS_ANNUAL_RATE = config('PEPKORBANK_SAVINGS_RATE', default='3.00', cast=Decimal)
 FIXED_ANNUAL_RATE = config('PEPKORBANK_FIXED_RATE', default='5.00', cast=Decimal)
+CARD_ENABLE_SIMULATOR = config('PEPKORBANK_CARD_SIMULATOR', default=DEBUG, cast=bool)
+CARD_MAX_VIRTUAL = config('PEPKORBANK_CARD_MAX_VIRTUAL', default=5, cast=int)
+CARD_MAX_PHYSICAL = config('PEPKORBANK_CARD_MAX_PHYSICAL', default=2, cast=int)
+CARD_VALIDITY_YEARS = config('PEPKORBANK_CARD_VALIDITY_YEARS', default=3, cast=int)
 TRUSTED_PROXY_NETWORKS = tuple(filter(None, map(str.strip, config(
     'PEPKORBANK_TRUSTED_PROXIES', default=''
 ).split(','))))

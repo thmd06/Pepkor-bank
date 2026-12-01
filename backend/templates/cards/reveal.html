@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo card identifier | PepkorBank</title>
+  <style>
+    body { background: #f2f6fa; color: #092642; font: 1rem/1.6 system-ui, sans-serif; margin: 1.5rem; }
+    main { background: white; border-radius: 1rem; margin: 4rem auto; max-width: 34rem; padding: 1.75rem; }
+    code { background: #e9f1f9; display: block; overflow-wrap: anywhere; padding: .8rem; }
+    a { color: #005599; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Demo card identifier</h1>
+    <p>This fictional identifier is for PepkorBank Simulation.</p>
+    <code>{{ identifier }}</code>
+    <p><a href="{% url 'cards:detail' card.pk %}">Return to card</a></p>
+  </main>
+</body>
+</html>
